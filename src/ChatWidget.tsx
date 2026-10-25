@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import iconClose from './assets/wbchat_close.png'
 import iconOpen from './assets/webchat_open.png'
 import './ChatWidget.css'
+import { MessageContent } from './components/MessageContent'
+import { plainText } from './lib/media'
 import {
   CHARACTER_ID,
   createChatStream,
@@ -158,9 +160,8 @@ export default function ChatWidget() {
           if (record) {
             const firstUser = hist.find((m) => m.role === 'user')
             if (firstUser) {
-              record.preview = firstUser.content.length > 30
-                ? firstUser.content.slice(0, 30) + '…'
-                : firstUser.content
+              const preview = plainText(firstUser.content)
+              record.preview = preview.length > 30 ? preview.slice(0, 30) + '…' : preview
               saveHistory(history)
             }
           }
@@ -243,7 +244,8 @@ export default function ChatWidget() {
       const history = getHistory()
       const record = history.find((r) => r.id === sessionId)
       if (record) {
-        record.preview = text.length > 30 ? text.slice(0, 30) + '…' : text
+        const preview = plainText(text)
+        record.preview = preview.length > 30 ? preview.slice(0, 30) + '…' : preview
         saveHistory(history)
       }
       const assistantId = crypto.randomUUID()
@@ -510,7 +512,9 @@ export default function ChatWidget() {
                     />
                   )}
                   <div className="chat-msg-bubble">
-                    {m.content || (
+                    {m.content ? (
+                      <MessageContent content={m.content} />
+                    ) : (
                       <div className="chat-msg-typing">
                         <span /><span /><span />
                       </div>

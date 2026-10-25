@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL as string
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL as string) || ''
 const API_SECRET = import.meta.env.VITE_API_SECRET as string
 
 export const CHARACTER_ID = import.meta.env.VITE_CHARACTER_ID as string
