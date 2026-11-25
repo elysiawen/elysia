@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import iconClose from './assets/wbchat_close.png'
 import iconOpen from './assets/webchat_open.png'
 import './ChatWidget.css'
-import { MessageContent } from './components/MessageContent'
+import { MessageBubbles, MessageContent } from './components/MessageContent'
 import { plainText } from './lib/media'
 import {
   CHARACTER_ID,
@@ -511,15 +511,13 @@ export default function ChatWidget() {
                       alt=""
                     />
                   )}
-                  <div className="chat-msg-bubble">
-                    {m.content ? (
+                  {m.role === 'assistant' ? (
+                    <MessageBubbles content={m.content} />
+                  ) : (
+                    <div className="chat-msg-bubble">
                       <MessageContent content={m.content} />
-                    ) : (
-                      <div className="chat-msg-typing">
-                        <span /><span /><span />
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               ))}
               {error && <div className="chat-error">{error}</div>}

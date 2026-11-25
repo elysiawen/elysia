@@ -506,6 +506,27 @@
   border-top-right-radius: 6px;
 }
 
+/* 助手消息按行拆分成多个气泡 */
+.chat-msg-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 图片 / 语音 / 视频 / 文件独立成气泡，不加气泡底色和内边距 */
+.chat-msg.assistant .chat-msg-bubble.chat-msg-bubble-media {
+  padding: 0;
+  background: none;
+  border: none;
+  line-height: 0;
+}
+
+.chat-msg-bubble-media .chat-media {
+  margin: 0;
+}
+
 .chat-msg-typing {
   display: flex;
   gap: 5px;

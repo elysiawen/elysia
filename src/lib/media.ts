@@ -81,6 +81,28 @@ export function parseMessage(content: string): Segment[] {
   return segments
 }
 
+/**
+ * 把消息正文拆成多个气泡：每个非空行是一个文本气泡，
+ * 图片 / 语音 / 视频 / 文件各自独立成一个气泡
+ */
+export function splitBubbles(content: string): Segment[] {
+  const bubbles: Segment[] = []
+
+  for (const line of content.split(/\r?\n/)) {
+    for (const segment of parseMessage(line)) {
+      if (segment.type === 'text') {
+        const text = segment.text.trim()
+        if (!text) continue
+        bubbles.push({ type: 'text', text })
+      } else {
+        bubbles.push(segment)
+      }
+    }
+  }
+
+  return bubbles
+}
+
 /** 历史会话预览：把附件标记换成简短文字 */
 export function plainText(content: string): string {
   return content
