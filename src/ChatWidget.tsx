@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import iconClose from './assets/wbchat_close.png'
-import iconOpen from './assets/webchat_open.png'
 import './ChatWidget.css'
 import { MessageBubbles, MessageContent } from './components/MessageContent'
 import { plainText } from './lib/media'
@@ -193,6 +191,15 @@ export default function ChatWidget() {
   }, [open])
 
   useEffect(() => {
+    const openFromPage = () => {
+      setShowGreeting(false)
+      setOpen(true)
+    }
+    window.addEventListener('elysia:open-chat', openFromPage)
+    return () => window.removeEventListener('elysia:open-chat', openFromPage)
+  }, [])
+
+  useEffect(() => {
     if (!open) return
     const onDocClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement
@@ -200,8 +207,15 @@ export default function ChatWidget() {
         setOpen(false)
       }
     }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
     document.addEventListener('click', onDocClick)
-    return () => document.removeEventListener('click', onDocClick)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('click', onDocClick)
+      document.removeEventListener('keydown', onKeyDown)
+    }
   }, [open])
 
   useEffect(() => {
@@ -237,6 +251,7 @@ export default function ChatWidget() {
     }
     setMessages((prev) => [...prev, userMsg])
     setLoading(true)
+    let assistantId = ''
 
     try {
       const sessionId = await ensureSession()
@@ -250,7 +265,7 @@ export default function ChatWidget() {
         record.preview = preview.length > 30 ? preview.slice(0, 30) + '…' : preview
         saveHistory(history)
       }
-      const assistantId = crypto.randomUUID()
+      assistantId = crypto.randomUUID()
       setMessages((prev) => [
         ...prev,
         { id: assistantId, role: 'assistant', content: '' },
@@ -300,7 +315,8 @@ export default function ChatWidget() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : '发送失败')
-      setMessages((prev) => prev.slice(0, -1))
+      setInput(text)
+      if (assistantId) setMessages((prev) => prev.filter((message) => message.id !== assistantId))
     } finally {
       setLoading(false)
       abortRef.current = null
@@ -380,23 +396,34 @@ export default function ChatWidget() {
 
   return (
     <>
-      <div
+      <button
+        type="button"
         className={`chat-greeting ${showGreeting ? 'visible' : ''}`}
         onClick={() => { setShowGreeting(false); setOpen(true) }}
+        aria-label="打开与爱莉希雅的聊天"
       >
+        <span className="chat-greeting-label">A MESSAGE FOR YOU</span>
         <p>{greetingText.slice(0, greetingChars)}</p>
         <span className="chat-greeting-arrow" />
-      </div>
-
-      <button
-        className="chat-fab"
-        onClick={() => { setShowGreeting(false); setOpen((v) => !v) }}
-        aria-label={open ? '关闭聊天' : '打开聊天'}
-      >
-        <img src={open ? iconOpen : iconClose} alt="" />
       </button>
 
-      <div className={`chat-panel ${open ? 'open' : ''}`}>
+      <button
+        type="button"
+        className={`chat-fab ${open ? 'open' : ''}`}
+        onClick={() => { setShowGreeting(false); setOpen((v) => !v) }}
+        aria-label={open ? '关闭聊天' : '打开聊天'}
+        aria-expanded={open}
+        aria-controls="elysia-chat-panel"
+      >
+        <span className="chat-fab-orbit" aria-hidden />
+        {open ? (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="m6 6 12 12M18 6 6 18" /></svg>
+        ) : (
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden><path d="M16 3.5 19.1 12 28 16l-8.9 4L16 28.5 12.9 20 4 16l8.9-4L16 3.5Z" fill="currentColor" /><path d="m25.5 3 .9 2.6L29 6.5l-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6Z" fill="currentColor" opacity=".65" /></svg>
+        )}
+      </button>
+
+      <div id="elysia-chat-panel" className={`chat-panel ${open ? 'open' : ''}`} role="dialog" aria-label="与爱莉希雅聊天" aria-hidden={!open}>
         <div className="chat-header">
           <div className="chat-header-left">
             <img

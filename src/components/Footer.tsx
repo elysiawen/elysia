@@ -1,9 +1,22 @@
 function LinkIcon({ kind }: { kind: 'home' | 'video' | 'music' }) {
-  if (kind === 'home') return <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
-  if (kind === 'video') return <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden><path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.383-.569.4-.96v-1.173c-.017-.391-.15-.711-.4-.96-.249-.249-.56-.373-.933-.373z" /></svg>
-  return <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden><path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.7a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9.5a6.3 6.3 0 1 0 5.5 6.3V9.2a8.2 8.2 0 0 0 4.9 1.6V7.4c-.4-.2-.8-.4-1.2-.7Z" /></svg>
+  if (kind === 'home') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
+  if (kind === 'video') return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m10 9 5 3-5 3z" /></svg>
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden><path d="M9 18V5l10-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="16" cy="16" r="3" /></svg>
 }
 
-export default function Footer() {
-  return <footer className="footer anim-in"><div className="footer-divider" /><div className="footer-content"><p className="footer-powered">Crafted by Sakura.小文</p><div className="footer-links"><a href="https://sakura.elysia.cc/" target="_blank" rel="noopener noreferrer"><LinkIcon kind="home" /><span>主页</span></a><span className="footer-sep">·</span><a href="https://space.bilibili.com/22750961" target="_blank" rel="noopener noreferrer"><LinkIcon kind="video" /><span>Bilibili</span></a><span className="footer-sep">·</span><a href="https://www.douyin.com/user/MS4wLjABAAAAoTAuAfXYKNUkqrWirhNF5iw-sP-7sTUqCvaBYWk8Y0s" target="_blank" rel="noopener noreferrer"><LinkIcon kind="music" /><span>抖音</span></a></div></div></footer>
+export default function Footer({ engrave }: { engrave: string }) {
+  return (
+    <footer className="footer">
+      <div className="footer-main">
+        <a className="footer-brand" href="#home"><img src={engrave} alt="" /><span><strong>ELYSIA</strong><small>EVERLASTING BEAUTY</small></span></a>
+        <p>非官方角色同人纪念站 · 献给如飞花般绚丽的少女</p>
+        <div className="footer-links">
+          <a href="https://sakura.elysia.cc/" target="_blank" rel="noopener noreferrer"><LinkIcon kind="home" /><span>主页</span></a>
+          <a href="https://space.bilibili.com/22750961" target="_blank" rel="noopener noreferrer"><LinkIcon kind="video" /><span>Bilibili</span></a>
+          <a href="https://www.douyin.com/user/MS4wLjABAAAAoTAuAfXYKNUkqrWirhNF5iw-sP-7sTUqCvaBYWk8Y0s" target="_blank" rel="noopener noreferrer"><LinkIcon kind="music" /><span>抖音</span></a>
+        </div>
+      </div>
+      <div className="footer-bottom"><span>CRAFTED WITH ♡ BY SAKURA.小文</span><span>HONKAI IMPACT 3RD · FAN PROJECT</span><a href="#home">BACK TO TOP ↑</a></div>
+    </footer>
+  )
 }

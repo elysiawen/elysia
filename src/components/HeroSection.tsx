@@ -7,22 +7,54 @@ interface HeroSectionProps {
 
 export default function HeroSection({ titleText, greeting, engrave, heroImg }: HeroSectionProps) {
   return (
-    <section className="hero">
-      <div className="hero-inner">
-        <div className="hero-text">
-          <div className="hero-rank"><span className="rank-num">II</span><span className="rank-label">逐火十三英桀</span></div>
-          <h1 className="title"><span className="title-cn">{titleText}</span><span className="title-en">Elysia</span></h1>
-          <p className="subtitle">如飞花般绚丽的少女</p>
-          <p className="greeting">{greeting}</p>
+    <section className="hero" id="home" aria-label="爱莉希雅">
+      <div className="hero-ghost" aria-hidden>ELYSIA</div>
+      <div className="hero-layout">
+        <div className="hero-copy">
+          <div className="hero-eyebrow hero-enter hero-enter-1">
+            <span className="eyebrow-gem" />
+            <span>HONKAI IMPACT 3RD</span>
+            <span className="eyebrow-separator" />
+            <span>FLAME-CHASER Ⅱ</span>
+          </div>
+
+          <h1 className="hero-title hero-enter hero-enter-2" aria-label="爱莉希雅 Elysia">
+            <span className="hero-title-note">如飞花般绚丽的少女</span>
+            <span className="hero-title-cn" aria-hidden>{titleText}</span>
+            <span className="hero-title-en" aria-hidden>Elysia<span className="title-star">✦</span></span>
+          </h1>
+
+          <div className="hero-intro hero-enter hero-enter-3">
+            <p className="hero-catchphrase">「嗨，想我了吗？」</p>
+            <p className="hero-description">逐火十三英桀第二位，「真我」之铭。<br />她是最初的律者，也是深爱着每一个人的人类。</p>
+          </div>
+
+          <div className="hero-note hero-enter hero-enter-4">
+            <span className="hero-note-label"><i aria-hidden /> A MESSAGE FOR YOU</span>
+            <p className="hero-note-text">{greeting}</p>
+          </div>
         </div>
-        <div className="hero-art">
-          <div className="art-ring art-ring-1" /><div className="art-ring art-ring-2" /><div className="art-glow" />
-          <img className="art-engrave-back" src={engrave} alt="" aria-hidden />
-          <img className="art-shadow" src={heroImg} alt="" aria-hidden />
-          <img className="art-hero" src={heroImg} alt="爱莉希雅" fetchPriority="high" />
+
+        <div className="hero-visual hero-enter hero-enter-visual" aria-hidden={false}>
+          <div className="hero-aura" aria-hidden />
+          <div className="hero-orbit hero-orbit-outer" aria-hidden><i /><i /><i /></div>
+          <div className="hero-orbit hero-orbit-inner" aria-hidden />
+          <div className="hero-crosshair" aria-hidden><span /><span /></div>
+          <img className="hero-engrave" src={engrave} alt="" aria-hidden />
+          <div className="hero-character-wrap">
+            <img className="hero-character hero-character-shadow" src={heroImg} alt="" aria-hidden />
+            <img className="hero-character" src={heroImg} alt="爱莉希雅，逐火十三英桀第二位" fetchPriority="high" />
+          </div>
+          <div className="hero-floating-tag hero-tag-signet" aria-hidden><span>SIGNET</span><strong>「真我」</strong></div>
+          <div className="hero-floating-tag hero-tag-origin" aria-hidden><span>ORIGIN</span><strong>Herrscher of Human</strong></div>
+          <span className="crystal crystal-a" aria-hidden /><span className="crystal crystal-b" aria-hidden /><span className="crystal crystal-c" aria-hidden />
         </div>
       </div>
-      <a className="scroll-hint" href="#profile"><span>Scroll</span><svg width="16" height="24" viewBox="0 0 16 24" fill="none"><rect x="1" y="1" width="14" height="22" rx="7" stroke="currentColor" strokeWidth="1.5" /><circle className="scroll-dot" cx="8" cy="8" r="2" fill="currentColor" /></svg></a>
+
+      <div className="hero-bottom hero-enter hero-enter-5">
+        <a className="scroll-cue" href="#profile"><span>SCROLL TO BLOOM</span><i /></a>
+        <span className="hero-coordinate">MEMORY ARCHIVE · CM-002</span>
+      </div>
     </section>
   )
 }

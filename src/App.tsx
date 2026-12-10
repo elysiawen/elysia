@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ChatWidget from './ChatWidget'
 import engrave from './assets/elysia-engrave.png'
 import heroImg from './assets/elysia-hero.png'
@@ -15,6 +15,7 @@ import Footer from './components/Footer'
 import { useQuotePool } from './hooks/useQuotePool'
 
 const scrambleChars = '爱莉希雅ABCDEFGHIJKLMNOPQRSTUVWXYZあいうえお♡♪'
+const BIRTHDAY_QUOTE = '今天是我的生日哦。要一起庆祝吗？就我们两个人。'
 
 function getTimeSlot(h: number) {
   if (h >= 6 && h < 12) return 'morning'
@@ -28,30 +29,23 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]
 }
 
-function useScramble(target: string, trigger: boolean, duration = 1200) {
+function useScramble(target: string, trigger: boolean, duration = 1000) {
   const [display, setDisplay] = useState(target)
 
   useEffect(() => {
-    if (!trigger) return
+    if (!trigger || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const start = performance.now()
     const chars = target.split('')
-    let raf: number
-
+    let raf = 0
     const tick = (now: number) => {
-      const elapsed = now - start
-      const progress = Math.min(elapsed / duration, 1)
+      const progress = Math.min((now - start) / duration, 1)
       const revealed = Math.floor(progress * chars.length)
-      const text = chars.map((c, i) => {
-        if (i < revealed) return c
-        if (c === ' ') return ' '
+      setDisplay(chars.map((char, i) => {
+        if (i < revealed || char === ' ') return char
         return scrambleChars[Math.floor(Math.random() * scrambleChars.length)]
-      }).join('')
-      setDisplay(text)
-      if (progress < 1) {
-        raf = requestAnimationFrame(tick)
-      } else {
-        setDisplay(target)
-      }
+      }).join(''))
+      if (progress < 1) raf = requestAnimationFrame(tick)
+      else setDisplay(target)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
@@ -63,12 +57,12 @@ function useScramble(target: string, trigger: boolean, duration = 1200) {
 function useElapsed() {
   const [sec, setSec] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => setSec((s) => s + 1), 1000)
-    return () => clearInterval(t)
+    const timer = window.setInterval(() => setSec((value) => value + 1), 1000)
+    return () => window.clearInterval(timer)
   }, [])
-  const m = Math.floor(sec / 60)
-  const s = sec % 60
-  return m > 0 ? `${m}分${String(s).padStart(2, '0')}秒` : `${s}秒`
+  const minutes = Math.floor(sec / 60)
+  const seconds = sec % 60
+  return minutes > 0 ? `${minutes}分${String(seconds).padStart(2, '0')}秒` : `${seconds}秒`
 }
 
 function useDaysSinceFirstVisit() {
@@ -78,9 +72,7 @@ function useDaysSinceFirstVisit() {
       const stored = localStorage.getItem(key)
       if (stored) {
         const first = new Date(stored).getTime()
-        if (Number.isFinite(first)) {
-          return Math.max(1, Math.floor((Date.now() - first) / 86400000) + 1)
-        }
+        if (Number.isFinite(first)) return Math.max(1, Math.floor((Date.now() - first) / 86400000) + 1)
       }
       localStorage.setItem(key, new Date().toISOString())
     } catch {
@@ -91,7 +83,7 @@ function useDaysSinceFirstVisit() {
   return days
 }
 
-function App() {
+export default function App() {
   const shellRef = useRef<HTMLDivElement>(null)
   const petalCanvasRef = useRef<HTMLCanvasElement>(null)
   const trailCanvasRef = useRef<HTMLCanvasElement>(null)
@@ -101,25 +93,26 @@ function App() {
   const [scrollProgress, setScrollProgress] = useState(0)
   const elapsed = useElapsed()
   const daysSinceVisit = useDaysSinceFirstVisit()
-
   const timeSlot = getTimeSlot(new Date().getHours())
-
   const greeting = useMemo(() => pick(timeQuotes[timeSlot]), [timeSlot])
-
-  // shared time-filtered quote pool — shuffle once, draw sequentially, reshuffle when exhausted
   const now = new Date()
-  const isBirthday = now.getMonth() === 10 && now.getDate() === 11 // 11月11日
-  const birthdayQuote = '今天是我的生日哦。要一起庆祝吗？就我们两个人。'
-  const poolQuotes = useMemo(
-    () => [...floatQuotes, ...timeQuotes[timeSlot]],
-    [timeSlot],
-  )
-  const quotePool = useQuotePool(
-    poolQuotes,
-    isBirthday ? birthdayQuote : undefined,
-  )
-  const [mainQuote, setMainQuote] = useState(isBirthday ? birthdayQuote : '')
+  const isBirthday = now.getMonth() === 10 && now.getDate() === 11
+  const poolQuotes = useMemo(() => [...floatQuotes, ...timeQuotes[timeSlot]], [timeSlot])
+  const quotePool = useQuotePool(poolQuotes, isBirthday ? BIRTHDAY_QUOTE : undefined)
+  const [mainQuote, setMainQuote] = useState(isBirthday ? BIRTHDAY_QUOTE : '')
   const mainQuoteRef = useRef(mainQuote)
+  const titleText = useScramble('爱莉希雅', entered)
+
+  const cycleQuote = useCallback(() => {
+    const next = quotePool(mainQuoteRef.current)
+    mainQuoteRef.current = next
+    setMainQuote(next)
+  }, [quotePool])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setEntered(true), 80)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     if (mainQuoteRef.current) return
@@ -128,367 +121,334 @@ function App() {
     setMainQuote(initial)
   }, [quotePool])
 
-  const titleText = useScramble('爱莉希雅', entered, 1000)
+  useEffect(() => {
+    const timer = window.setInterval(cycleQuote, 12000)
+    return () => window.clearInterval(timer)
+  }, [cycleQuote])
 
   useEffect(() => {
-    const t = setTimeout(() => setEntered(true), 200)
-    return () => clearTimeout(t)
+    let raf = 0
+    const update = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setScrollProgress(max > 0 ? Math.min(window.scrollY / max, 1) : 0)
+      raf = 0
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
   }, [])
 
-  // main quote: slow breathe cycle
   useEffect(() => {
-    const t = setInterval(() => {
-      const next = quotePool(mainQuoteRef.current)
-      mainQuoteRef.current = next
-      setMainQuote(next)
-    }, 10000)
-    return () => clearInterval(t)
-  }, [quotePool])
+    const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        entry.target.classList.add('is-visible')
+        observer.unobserve(entry.target)
+      })
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' })
+    elements.forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [])
 
-  // ambient whispers — drifting starlight around the main quote
+  useEffect(() => {
+    const shell = shellRef.current
+    if (!shell || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    const onMove = (event: PointerEvent) => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        shell.style.setProperty('--mx', `${(event.clientX / window.innerWidth - 0.5) * 2}`)
+        shell.style.setProperty('--my', `${(event.clientY / window.innerHeight - 0.5) * 2}`)
+        shell.style.setProperty('--gx', `${event.clientX}px`)
+        shell.style.setProperty('--gy', `${event.clientY}px`)
+      })
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', onMove)
+    }
+  }, [])
+
   useEffect(() => {
     const container = whisperRef.current
     const main = mainRef.current
-    if (!container || !main) return
-
+    if (!container || !main || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const timeoutIds = new Set<ReturnType<typeof setTimeout>>()
     const cleanups = new Set<() => void>()
 
     const spawn = () => {
-      if (container.childElementCount >= 9) return
-
-      const text = quotePool(mainQuoteRef.current)
-
-      // measure main quote bounds relative to container
-      const cr = container.getBoundingClientRect()
-      const mr = main.getBoundingClientRect()
-      const pad = 40
-      const mBox = {
-        l: ((mr.left - cr.left - pad) / cr.width) * 100,
-        r: ((mr.right - cr.left + pad) / cr.width) * 100,
-        t: ((mr.top - cr.top - pad) / cr.height) * 100,
-        b: ((mr.bottom - cr.top + pad) / cr.height) * 100,
-      }
-
-      // measure existing whispers
-      const siblings = Array.from(container.querySelectorAll<HTMLElement>('.whisper-ambient'))
-      const hitPad = 3
-      const existing = siblings.map((el) => {
-        const r = el.getBoundingClientRect()
-        return {
-          l: ((r.left - cr.left - hitPad) / cr.width) * 100,
-          r: ((r.right - cr.left + hitPad) / cr.width) * 100,
-          t: ((r.top - cr.top - hitPad) / cr.height) * 100,
-          b: ((r.bottom - cr.top + hitPad) / cr.height) * 100,
-        }
+      if (container.querySelectorAll('.whisper-ambient').length >= 7) return
+      const containerRect = container.getBoundingClientRect()
+      const mainRect = main.getBoundingClientRect()
+      const toBox = (rect: DOMRect, pad: number) => ({
+        l: ((rect.left - containerRect.left - pad) / containerRect.width) * 100,
+        r: ((rect.right - containerRect.left + pad) / containerRect.width) * 100,
+        t: ((rect.top - containerRect.top - pad) / containerRect.height) * 100,
+        b: ((rect.bottom - containerRect.top + pad) / containerRect.height) * 100,
       })
-
-      // estimated new whisper size in %
-      const nw = 22  // ~22% width
-      const nh = 10  // ~10% height
-
-      // rectangle-rectangle overlap test
-      const overlaps = (a: {l:number;r:number;t:number;b:number}, bl:number, bt:number, br:number, bb: number) =>
-        a.l < br && a.r > bl && a.t < bb && a.b > bt
-
-      let cx = 0, cy = 0
-      for (let attempt = 0; attempt < 50; attempt++) {
-        cx = 3 + Math.random() * (94 - nw)
-        cy = 5 + Math.random() * (90 - nh)
-        const hitMain = overlaps(mBox, cx, cy, cx + nw, cy + nh)
-        const hitExisting = existing.some((r) => overlaps(r, cx, cy, cx + nw, cy + nh))
-        if (!hitMain && !hitExisting) break
+      const mainBox = toBox(mainRect, 42)
+      const existing = Array.from(container.querySelectorAll<HTMLElement>('.whisper-ambient')).map((el) => toBox(el.getBoundingClientRect(), 8))
+      const overlaps = (a: { l: number; r: number; t: number; b: number }, l: number, t: number, r: number, b: number) => a.l < r && a.r > l && a.t < b && a.b > t
+      const width = 24
+      const height = 9
+      let x = 3
+      let y = 5
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        x = 2 + Math.random() * (96 - width)
+        y = 4 + Math.random() * (92 - height)
+        if (!overlaps(mainBox, x, y, x + width, y + height) && !existing.some((box) => overlaps(box, x, y, x + width, y + height))) break
       }
 
-      const dur = 25 + Math.random() * 15
-      const delay = Math.random() * 2
-      const size = 0.7 + Math.random() * 0.5
-      // drift direction: slow, elegant, random angle
+      const duration = 20 + Math.random() * 12
+      const delay = Math.random() * 1.5
       const angle = Math.random() * Math.PI * 2
-      const drift = 12 + Math.random() * 20
-      const dx = Math.cos(angle) * drift
-      const dy = Math.sin(angle) * drift
-
-      const el = document.createElement('span')
-      el.className = 'whisper-ambient'
-      el.textContent = text
-      el.style.setProperty('--w-top', `${cy}%`)
-      el.style.setProperty('--w-left', `${cx}%`)
-      el.style.setProperty('--w-dur', `${dur}s`)
-      el.style.setProperty('--w-delay', `${delay}s`)
-      el.style.setProperty('--w-size', `${size}`)
-      el.style.setProperty('--w-dx', `${dx.toFixed(1)}px`)
-      el.style.setProperty('--w-dy', `${dy.toFixed(1)}px`)
+      const drift = 18 + Math.random() * 24
+      const element = document.createElement('span')
+      element.className = 'whisper-ambient'
+      element.textContent = quotePool(mainQuoteRef.current)
+      element.style.setProperty('--w-top', `${y}%`)
+      element.style.setProperty('--w-left', `${x}%`)
+      element.style.setProperty('--w-dur', `${duration}s`)
+      element.style.setProperty('--w-delay', `${delay}s`)
+      element.style.setProperty('--w-size', `${0.72 + Math.random() * 0.35}`)
+      element.style.setProperty('--w-dx', `${(Math.cos(angle) * drift).toFixed(1)}px`)
+      element.style.setProperty('--w-dy', `${(Math.sin(angle) * drift).toFixed(1)}px`)
       const cleanup = () => {
-        el.removeEventListener('animationend', cleanup)
-        el.remove()
+        element.removeEventListener('animationend', cleanup)
+        element.remove()
         cleanups.delete(cleanup)
       }
       cleanups.add(cleanup)
-      el.addEventListener('animationend', cleanup)
-      const tid = setTimeout(() => {
+      element.addEventListener('animationend', cleanup)
+      const timeout = setTimeout(() => {
         cleanup()
-        timeoutIds.delete(tid)
-      }, (dur + delay) * 1000 + 1000)
-      timeoutIds.add(tid)
-      container.appendChild(el)
+        timeoutIds.delete(timeout)
+      }, (duration + delay) * 1000 + 1000)
+      timeoutIds.add(timeout)
+      container.appendChild(element)
     }
 
     spawn()
-    const t = setInterval(spawn, 3000)
+    const interval = window.setInterval(spawn, 3200)
     return () => {
-      clearInterval(t)
-      timeoutIds.forEach(id => clearTimeout(id))
-      cleanups.forEach(fn => fn())
+      window.clearInterval(interval)
+      timeoutIds.forEach((id) => clearTimeout(id))
+      cleanups.forEach((cleanup) => cleanup())
     }
   }, [quotePool])
 
   useEffect(() => {
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      setScrollProgress(max > 0 ? Math.min(window.scrollY / max, 1) : 0)
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useEffect(() => {
-    const el = shellRef.current
-    if (!el) return
-    let raf = 0
-    const onMove = (e: PointerEvent) => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => {
-        const x = (e.clientX / window.innerWidth - 0.5) * 2
-        const y = (e.clientY / window.innerHeight - 0.5) * 2
-        el.style.setProperty('--mx', `${x}`)
-        el.style.setProperty('--my', `${y}`)
-        el.style.setProperty('--gx', `${e.clientX}px`)
-        el.style.setProperty('--gy', `${e.clientY}px`)
-      })
-    }
-    window.addEventListener('pointermove', onMove, { passive: true })
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove) }
-  }, [])
-
-  useEffect(() => {
-    const els = document.querySelectorAll<HTMLElement>('.anim-in')
-    const obs = new IntersectionObserver(
-      (entries) => entries.forEach((e) => {
-        e.target.classList.toggle('visible', e.isIntersecting)
-      }),
-      { threshold: 0.12, rootMargin: '0px 0px -50px 0px' },
-    )
-    els.forEach((el) => obs.observe(el))
-
-    const footer = document.querySelector<HTMLElement>('.footer')
-    if (footer && !footer.classList.contains('visible')) {
-      const footObs = new IntersectionObserver(
-        ([e]) => { if (e.isIntersecting) footer.classList.add('visible') },
-        { threshold: 0.1 },
-      )
-      footObs.observe(footer)
-      return () => { obs.disconnect(); footObs.disconnect() }
-    }
-
-    return () => obs.disconnect()
-  }, [])
-
-
-  useEffect(() => {
     const canvas = petalCanvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const dpr = window.devicePixelRatio || 1
-    let w = 0, h = 0
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let width = window.innerWidth
+    let height = window.innerHeight
     const resize = () => {
-      w = window.innerWidth
-      h = window.innerHeight
-      canvas.width = w * dpr
-      canvas.height = h * dpr
+      width = window.innerWidth
+      height = window.innerHeight
+      canvas.width = width * dpr
+      canvas.height = height * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     resize()
     window.addEventListener('resize', resize)
 
-    interface Petal {
-      x: number; y: number; size: number; speedY: number
-      rot: number; rotSpeed: number; opacity: number
-      swayAmp: number; swayFreq: number; swayPhase: number
-      grad: CanvasGradient
-    }
-
-    const petals: Petal[] = Array.from({ length: 25 }, () => {
-      const size = 6 + Math.random() * 10
-      const hue = 330 + Math.random() * 30
-      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, size)
-      grad.addColorStop(0, `hsla(${hue}, 80%, 88%, 0.9)`)
-      grad.addColorStop(1, `hsla(${hue}, 70%, 75%, 0.6)`)
+    const stars = Array.from({ length: 70 }, () => ({
+      x: Math.random(), y: Math.random(), size: 0.4 + Math.random() * 1.2, phase: Math.random() * Math.PI * 2,
+    }))
+    const petals = Array.from({ length: width < 720 ? 16 : 30 }, () => {
+      const size = 5 + Math.random() * 11
+      const hue = 315 + Math.random() * 45
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, size)
+      gradient.addColorStop(0, `hsla(${hue}, 95%, 91%, .95)`)
+      gradient.addColorStop(1, `hsla(${hue}, 75%, 70%, .45)`)
       return {
-        x: Math.random() * w,
-        y: Math.random() * h - h,
-        size,
-        speedY: 0.15 + Math.random() * 0.25,
-        rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 0.008,
-        opacity: 0.35 + Math.random() * 0.35,
-        swayAmp: 30 + Math.random() * 50,
-        swayFreq: 0.003 + Math.random() * 0.004,
-        swayPhase: Math.random() * Math.PI * 2,
-        grad,
+        x: Math.random() * width, y: Math.random() * height - height, size,
+        speedY: 0.18 + Math.random() * 0.3, rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.012, opacity: 0.25 + Math.random() * 0.45,
+        swayAmp: 25 + Math.random() * 55, swayFreq: 0.002 + Math.random() * 0.004,
+        swayPhase: Math.random() * Math.PI * 2, gradient,
       }
     })
-
     let frame = 0
     let raf = 0
     let running = true
-    const draw = () => {
-      ctx.clearRect(0, 0, w, h)
-      frame++
+    let previous = 0
+    let meteorLife = 0
+    let meteorX = 0
+    let meteorY = 0
 
-      for (const p of petals) {
-        p.y += p.speedY
-        p.rot += p.rotSpeed
-        const swayX = Math.sin(frame * p.swayFreq + p.swayPhase) * p.swayAmp
+    const draw = (now: number) => {
+      const delta = previous ? Math.min((now - previous) / 16.67, 2) : 1
+      previous = now
+      frame += delta
+      ctx.clearRect(0, 0, width, height)
 
-        if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w }
-        if (p.x < -40) p.x = w + 20
-        if (p.x > w + 40) p.x = -20
-
-        const px = p.x + swayX
-        ctx.save()
-        ctx.translate(px, p.y)
-        ctx.rotate(p.rot)
-        ctx.globalAlpha = p.opacity
-
-        // petal shape
+      stars.forEach((star) => {
+        const alpha = 0.16 + (Math.sin(frame * 0.018 + star.phase) + 1) * 0.17
         ctx.beginPath()
-        ctx.moveTo(0, -p.size * 0.5)
-        ctx.bezierCurveTo(p.size * 0.5, -p.size * 0.3, p.size * 0.4, p.size * 0.4, 0, p.size * 0.5)
-        ctx.bezierCurveTo(-p.size * 0.4, p.size * 0.4, -p.size * 0.5, -p.size * 0.3, 0, -p.size * 0.5)
-
-        ctx.fillStyle = p.grad
+        ctx.arc(star.x * width, star.y * height, star.size, 0, Math.PI * 2)
+        ctx.fillStyle = `rgba(255, 225, 248, ${alpha})`
         ctx.fill()
+      })
 
-        ctx.restore()
+      if (meteorLife <= 0 && Math.random() < 0.0015) {
+        meteorLife = 1
+        meteorX = width * (0.25 + Math.random() * 0.7)
+        meteorY = height * (0.05 + Math.random() * 0.25)
+      }
+      if (meteorLife > 0) {
+        meteorLife -= 0.012 * delta
+        meteorX -= 4.5 * delta
+        meteorY += 2.2 * delta
+        const gradient = ctx.createLinearGradient(meteorX, meteorY, meteorX + 130, meteorY - 65)
+        gradient.addColorStop(0, `rgba(255, 220, 246, ${meteorLife * 0.7})`)
+        gradient.addColorStop(1, 'rgba(255, 220, 246, 0)')
+        ctx.beginPath()
+        ctx.moveTo(meteorX, meteorY)
+        ctx.lineTo(meteorX + 130, meteorY - 65)
+        ctx.strokeStyle = gradient
+        ctx.lineWidth = 1.2
+        ctx.stroke()
       }
 
-      raf = requestAnimationFrame(draw)
+      petals.forEach((petal) => {
+        petal.y += petal.speedY * delta
+        petal.rot += petal.rotSpeed * delta
+        if (petal.y > height + 20) {
+          petal.y = -20
+          petal.x = Math.random() * width
+        }
+        const x = petal.x + Math.sin(frame * petal.swayFreq + petal.swayPhase) * petal.swayAmp
+        ctx.save()
+        ctx.translate(x, petal.y)
+        ctx.rotate(petal.rot)
+        ctx.globalAlpha = petal.opacity
+        ctx.beginPath()
+        ctx.moveTo(0, -petal.size * 0.5)
+        ctx.bezierCurveTo(petal.size * 0.5, -petal.size * 0.3, petal.size * 0.4, petal.size * 0.4, 0, petal.size * 0.5)
+        ctx.bezierCurveTo(-petal.size * 0.4, petal.size * 0.4, -petal.size * 0.5, -petal.size * 0.3, 0, -petal.size * 0.5)
+        ctx.fillStyle = petal.gradient
+        ctx.fill()
+        ctx.restore()
+      })
+      if (running) raf = requestAnimationFrame(draw)
     }
-
-    // pause animation when tab is not visible
     const onVisibility = () => {
       if (document.hidden) {
         running = false
         cancelAnimationFrame(raf)
       } else if (!running) {
         running = true
+        previous = 0
         raf = requestAnimationFrame(draw)
       }
     }
     document.addEventListener('visibilitychange', onVisibility)
-
-    draw()
-
+    raf = requestAnimationFrame(draw)
     return () => {
+      running = false
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
       document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
 
-  // mouse trail particles
   useEffect(() => {
     const canvas = trailCanvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const dpr = window.devicePixelRatio || 1
-    let w = 0, h = 0
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    let width = window.innerWidth
+    let height = window.innerHeight
     const resize = () => {
-      w = window.innerWidth
-      h = window.innerHeight
-      canvas.width = w * dpr
-      canvas.height = h * dpr
+      width = window.innerWidth
+      height = window.innerHeight
+      canvas.width = width * dpr
+      canvas.height = height * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     resize()
     window.addEventListener('resize', resize)
 
-    interface Particle {
-      x: number; y: number
-      vx: number; vy: number
-      life: number; maxLife: number
-      size: number
-      hue: number
-    }
-
+    interface Particle { x: number; y: number; vx: number; vy: number; life: number; maxLife: number; size: number; hue: number; rotation: number }
     const particles: Particle[] = []
-    let lastX = 0, lastY = 0
+    let lastX = 0
+    let lastY = 0
     let lastTime = 0
     let raf = 0
-
-    const spawnAt = (x: number, y: number, vx: number, vy: number) => {
-      const speed = Math.sqrt(vx * vx + vy * vy)
-      const count = Math.min(Math.floor(speed / 6), 4) + 1
-      for (let i = 0; i < count; i++) {
-        const angle = Math.atan2(vy, vx) + (Math.random() - 0.5) * 1.2
-        const v = 0.3 + Math.random() * 0.8
-        particles.push({
-          x: x + (Math.random() - 0.5) * 8,
-          y: y + (Math.random() - 0.5) * 8,
-          vx: Math.cos(angle) * v,
-          vy: Math.sin(angle) * v,
-          life: 1,
-          maxLife: 0.5 + Math.random() * 0.5,
-          size: 2 + Math.random() * 3,
-          hue: 330 + Math.random() * 30,
-        })
-      }
-    }
-
-    const onMove = (e: PointerEvent) => {
+    let previous = 0
+    const onMove = (event: PointerEvent) => {
       const now = performance.now()
       const dt = (now - lastTime) / 1000
       if (dt > 0 && lastTime > 0) {
-        const vx = (e.clientX - lastX) / dt
-        const vy = (e.clientY - lastY) / dt
-        const speed = Math.sqrt(vx * vx + vy * vy)
-        if (speed > 80) spawnAt(e.clientX, e.clientY, vx, vy)
+        const vx = (event.clientX - lastX) / dt
+        const vy = (event.clientY - lastY) / dt
+        const speed = Math.hypot(vx, vy)
+        if (speed > 70 && particles.length < 140) {
+          const count = Math.min(Math.floor(speed / 180), 3) + 1
+          for (let i = 0; i < count; i += 1) {
+            const angle = Math.atan2(vy, vx) + (Math.random() - 0.5) * 1.8
+            const velocity = 0.25 + Math.random() * 0.75
+            particles.push({
+              x: event.clientX + (Math.random() - 0.5) * 10, y: event.clientY + (Math.random() - 0.5) * 10,
+              vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
+              life: 1, maxLife: 0.45 + Math.random() * 0.45, size: 1.5 + Math.random() * 3,
+              hue: 315 + Math.random() * 50, rotation: Math.random() * Math.PI,
+            })
+          }
+        }
       }
-      lastX = e.clientX
-      lastY = e.clientY
+      lastX = event.clientX
+      lastY = event.clientY
       lastTime = now
     }
     window.addEventListener('pointermove', onMove, { passive: true })
 
-    let prev = 0
     const draw = (now: number) => {
-      raf = requestAnimationFrame(draw)
-      const dt = prev ? (now - prev) / 1000 : 0.016
-      prev = now
-
-      ctx.clearRect(0, 0, w, h)
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i]
-        p.life -= dt / p.maxLife
-        if (p.life <= 0) { particles.splice(i, 1); continue }
-        p.x += p.vx
-        p.y += p.vy
-        p.vy += 0.02 // gentle gravity
-        const alpha = p.life * 0.7
-        const s = p.size * p.life
+      const dt = previous ? Math.min((now - previous) / 1000, 0.04) : 0.016
+      previous = now
+      ctx.clearRect(0, 0, width, height)
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const particle = particles[i]
+        particle.life -= dt / particle.maxLife
+        if (particle.life <= 0) {
+          particles.splice(i, 1)
+          continue
+        }
+        particle.x += particle.vx * dt * 60
+        particle.y += particle.vy * dt * 60
+        particle.vy += 0.018 * dt * 60
+        particle.rotation += 0.025 * dt * 60
+        ctx.save()
+        ctx.translate(particle.x, particle.y)
+        ctx.rotate(particle.rotation)
+        ctx.globalAlpha = particle.life * 0.75
+        ctx.fillStyle = `hsl(${particle.hue}, 90%, 82%)`
+        const size = particle.size * particle.life
         ctx.beginPath()
-        ctx.arc(p.x, p.y, s, 0, Math.PI * 2)
-        ctx.fillStyle = `hsla(${p.hue}, 80%, 82%, ${alpha})`
+        ctx.moveTo(0, -size * 1.5)
+        ctx.lineTo(size, 0)
+        ctx.lineTo(0, size * 1.5)
+        ctx.lineTo(-size, 0)
+        ctx.closePath()
         ctx.fill()
+        ctx.restore()
       }
+      raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
-
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', onMove)
@@ -497,43 +457,65 @@ function App() {
   }, [])
 
   return (
-    <div ref={shellRef} className={`shell ${entered ? 'entered' : ''}`}>
+    <div ref={shellRef} className={`site-shell ${entered ? 'is-ready' : ''}`}>
       <div className="scroll-progress" style={{ transform: `scaleX(${scrollProgress})` }} />
-
-      <div className="bg-aurora" />
-      <div className="bg-grid" />
-      <div className="glow-cursor" />
-
+      <div className="ambient-scene" aria-hidden>
+        <div className="ambient-aurora" /><div className="ambient-grid" /><div className="ambient-noise" />
+        <div className="ambient-orb ambient-orb-a" /><div className="ambient-orb ambient-orb-b" />
+      </div>
       <canvas ref={petalCanvasRef} className="petal-canvas" aria-hidden />
       <canvas ref={trailCanvasRef} className="trail-canvas" aria-hidden />
+      <div className="cursor-light" aria-hidden />
 
-      <div className="elapsed" aria-hidden>
-        <div className="elapsed-days">我们相遇的第 {daysSinceVisit} 天</div>
-        <div className="elapsed-row">
-          <span className="elapsed-dot" />
-          <span>已相伴 {elapsed}</span>
+      <aside className="elapsed" aria-label={`我们相遇的第 ${daysSinceVisit} 天，已相伴 ${elapsed}`}>
+        <p className="elapsed-days">我们相遇的第 <strong>{daysSinceVisit}</strong> 天</p>
+        <div className="elapsed-row"><span className="elapsed-dot" aria-hidden /><span>已相伴 {elapsed}</span></div>
+      </aside>
+
+      <main>
+        <HeroSection titleText={titleText} greeting={greeting} engrave={engrave} heroImg={heroImg} />
+
+        <div className="quote-ribbon" aria-hidden>
+          <div className="ribbon-track">
+            {[0, 1, 2, 3].map((group) => <div className="ribbon-group" key={group}><span>TRUE SELF</span><i>✦</i><span>如飞花般绚丽</span><i>♡</i><span>HERRSCHER OF HUMAN</span><i>✦</i><span>无瑕之人</span><i>♡</i><span>ELYSIA FOREVER</span><i>✦</i></div>)}
+          </div>
         </div>
-      </div>
 
-      <HeroSection titleText={titleText} greeting={greeting} engrave={engrave} heroImg={heroImg} />
-      <ProfileSection items={profile} />
-      <div className="divider anim-in"><span className="divider-line" /><img className="divider-mark" src={engrave} alt="" /><span className="divider-line" /></div>
-      <StorySection items={story} />
-      <div className="divider anim-in"><span className="divider-line" /><img className="divider-mark" src={engrave} alt="" /><span className="divider-line" /></div>
-      <section className="whisper-section anim-in" id="quotes">
-        <div className="section-label">She Says</div><h2 className="section-title">她说...</h2>
-        <div className="whisper-space"><div className="whisper-ambient-layer" ref={whisperRef} /><p key={mainQuote} className="whisper-main" ref={mainRef}>{mainQuote}</p></div>
-      </section>
-      <div className="divider anim-in"><span className="divider-line" /><img className="divider-mark" src={engrave} alt="" /><span className="divider-line" /></div>
-      <RelationsSection />
-      <div className="divider anim-in"><span className="divider-line" /><img className="divider-mark" src={engrave} alt="" /><span className="divider-line" /></div>
-      <TheySaySection items={theySay} />
-      <div className="divider anim-in"><span className="divider-line" /><img className="divider-mark" src={engrave} alt="" /><span className="divider-line" /></div>
-      <section className="signet-section anim-in"><div className="signet-hero"><img className="signet-img" src={engrave} alt="" aria-hidden /><div className="signet-glow" /></div><h2 className="section-title">「真我」之铭</h2><p className="signet-sub">Realme</p></section>
-      <Footer />      <ChatWidget />
+        <ProfileSection items={profile} />
+        <StorySection items={story} />
+
+        <section className="section quote-section" id="quotes">
+          <div className="quote-ghost" aria-hidden>SHE SAYS</div>
+          <div className="section-heading quote-heading" data-reveal>
+            <div><span className="section-index">03 / SHE SAYS</span><h2>听，飞花正在<span>轻声诉说</span></h2></div>
+            <p>有些话穿过五万年，依然没有褪色。<br />停下来，让她再对你说一句。</p>
+          </div>
+          <div className="quote-stage" ref={whisperRef} data-reveal>
+            <div className="quote-ring quote-ring-a" aria-hidden /><div className="quote-ring quote-ring-b" aria-hidden />
+            <div className="quote-center">
+              <span className="mini-label">A VOICE ACROSS TIME</span>
+              <span className="quote-symbol" aria-hidden>“</span>
+              <p className="whisper-main" ref={mainRef} key={mainQuote}>{mainQuote}</p>
+              <button className="quote-next" type="button" onClick={cycleQuote}><span>换一句</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M20 11a8 8 0 1 0-2.34 5.66M20 4v7h-7" /></svg></button>
+            </div>
+          </div>
+        </section>
+
+        <RelationsSection />
+        <TheySaySection items={theySay} />
+
+        <section className="finale-section" data-reveal>
+          <div className="finale-halo" aria-hidden><div /><div /><img src={engrave} alt="" /></div>
+          <div className="finale-content">
+            <span className="section-index">THE STORY CONTINUES WITH YOU</span>
+            <h2>至此，我们的故事结束了。<br /><span>从今以后，就是「你」的故事了。</span></h2>
+            <p>愿你前行的道路有群星闪耀，愿你留下的足迹有百花绽放。</p>
+          </div>
+        </section>
+      </main>
+
+      <Footer engrave={engrave} />
+      <ChatWidget />
     </div>
   )
 }
-
-export default App
-
