@@ -26,18 +26,20 @@ interface SessionRecord {
 }
 
 const HISTORY_KEY = 'elysia-chat-sessions'
+
 const GREETING = '嗨~ 期待已久的相遇，是不是觉得，今天的我又比昨天更美丽了一点呢？快跟我聊聊吧，关于你的一切，我可都超级好奇哦~✨'
 
 function getHistory(): SessionRecord[] {
   try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed : []
   } catch {
     return []
   }
 }
 
 function saveHistory(list: SessionRecord[]) {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(list))
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)) } catch { /* storage unavailable */ }
 }
 
 function addToHistory(record: SessionRecord) {
@@ -95,7 +97,7 @@ function ensureSession() {
 function resetSession() {
   sessionReady = null
   const newToken = crypto.randomUUID()
-  localStorage.setItem('elysia-chat-session', newToken)
+  try { localStorage.setItem('elysia-chat-session', newToken) } catch { /* storage unavailable */ }
 }
 
 function WarnIcon() {
@@ -220,7 +222,7 @@ export default function ChatWidget() {
       if (i >= greetingText.length) clearInterval(t)
     }, 60)
     return () => clearInterval(t)
-  }, [showGreeting])
+  }, [showGreeting, greetingText.length])
 
   const send = useCallback(async () => {
     const text = input.trim()
@@ -255,7 +257,7 @@ export default function ChatWidget() {
       ])
 
       abortRef.current = new AbortController()
-      const { stream, fallback } = createChatStream(text, sessionId, CHARACTER_ID)
+      const { stream, fallback } = createChatStream(text, sessionId, CHARACTER_ID, abortRef.current.signal)
       let acc = ''
 
       try {
@@ -312,14 +314,6 @@ export default function ChatWidget() {
     }
   }
 
-  const handleNewSession = useCallback(() => {
-    if (getHistory().length >= 10) {
-      setPendingNewSession(true)
-      return
-    }
-    doNewSession()
-  }, [])
-
   const doNewSession = useCallback(() => {
     resetSession()
     setMessages([])
@@ -327,6 +321,14 @@ export default function ChatWidget() {
     setError('')
     setShowHistory(false)
   }, [])
+
+  const handleNewSession = useCallback(() => {
+    if (getHistory().length >= 10) {
+      setPendingNewSession(true)
+      return
+    }
+    doNewSession()
+  }, [doNewSession])
 
   const handleSelectSession = useCallback((record: SessionRecord) => {
     // 切换到已存在的会话
@@ -578,22 +580,16 @@ export default function ChatWidget() {
         {pendingNewSession && (
           <ConfirmOverlay onCancel={() => setPendingNewSession(false)}>
             <p className="chat-confirm-text">历史会话已达上限（10个）</p>
-            <p className="chat-confirm-warning">新建会话将自动移除最早的会话记录</p>
+            <p className="chat-confirm-warning">请先删除一个历史会话，再创建新的会话。</p>
             <div className="chat-confirm-actions">
-              <button
-                className="chat-confirm-cancel"
-                onClick={() => setPendingNewSession(false)}
-              >
-                取消
-              </button>
               <button
                 className="chat-confirm-delete"
                 onClick={() => {
                   setPendingNewSession(false)
-                  doNewSession()
+                  setShowHistory(true)
                 }}
               >
-                继续新建
+                前往删除
               </button>
             </div>
           </ConfirmOverlay>

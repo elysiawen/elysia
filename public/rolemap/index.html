@@ -275,7 +275,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0f;font-family:
         var btn = document.createElement('div');
         btn.className = 'char-btn' + (id === activeChar ? ' active' : '');
         btn.dataset.id = id;
-        btn.innerHTML = '<img src="'+data['avatar_'+num+'_s']+'" alt="'+data['person_'+num+'_name']+'"><div class="char-tooltip">'+data['person_'+num+'_name']+'</div>';
+          var avatar = document.createElement('img');
+        avatar.src = data['avatar_'+num+'_s'];
+        avatar.alt = data['person_'+num+'_name'];
+        var tooltip = document.createElement('div');
+        tooltip.className = 'char-tooltip';
+        tooltip.textContent = data['person_'+num+'_name'];
+        btn.appendChild(avatar);
+        btn.appendChild(tooltip);
         btn.addEventListener('click', function(){
           if(id === activeChar) return;
           switchCharacter(id, true);
@@ -431,20 +438,34 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0f;font-family:
     document.getElementById('detailCv').textContent = p('cv');
     document.getElementById('detailPosition').textContent = p('position_content');
     document.getElementById('detailKeyin').textContent = p('keyin_content');
-    document.getElementById('detailDesc').innerHTML = p('hobby_desc').replace(/\n/g, '<br>');
+    var desc = document.getElementById('detailDesc');
+    desc.textContent = '';
+    p('hobby_desc').split(/\n/).forEach(function(line, index){
+      if(index) desc.appendChild(document.createElement('br'));
+      desc.appendChild(document.createTextNode(line));
+    });
 
     // Build icon cards
-    var iconsHtml = '';
+    var icons = document.getElementById('detailIcons');
+    icons.textContent = '';
     for(var i = 1; i <= 3; i++){
       var v = p('icon0'+i);
       var imgSrc = data['img_'+num+'_item0'+i] || '';
       if(v){
-        iconsHtml += '<div class="detail-icon-card">';
-        if(imgSrc) iconsHtml += '<img src="'+imgSrc+'" alt="">';
-        iconsHtml += '<span>'+v+'</span></div>';
+        var card = document.createElement('div');
+        card.className = 'detail-icon-card';
+        if(imgSrc) {
+          var icon = document.createElement('img');
+          icon.src = imgSrc;
+          icon.alt = '';
+          card.appendChild(icon);
+        }
+        var label = document.createElement('span');
+        label.textContent = v;
+        card.appendChild(label);
+        icons.appendChild(card);
       }
     }
-    document.getElementById('detailIcons').innerHTML = iconsHtml;
 
     var panel = document.getElementById('detailPanel');
     // Re-trigger animations

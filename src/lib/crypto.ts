@@ -132,6 +132,7 @@ export function createChatStream(
   message: string,
   sessionId: string,
   characterId: string,
+  signal?: AbortSignal,
 ): StreamResult {
   const path = '/api/v1/chat'
   const body = JSON.stringify({ message, sessionId, characterId })
@@ -142,6 +143,7 @@ export function createChatStream(
       method: 'POST',
       headers,
       body,
+      signal,
     })
   }
 
@@ -151,7 +153,8 @@ export function createChatStream(
       const json = await res.json().catch(() => ({}))
       throw new Error(resolveError(json.error))
     }
-    const reader = res.body!.getReader()
+    if (!res.body) throw new Error('响应为空')
+    const reader = res.body.getReader()
     const decoder = new TextDecoder()
     while (true) {
       const { done, value } = await reader.read()

@@ -24,7 +24,14 @@ export type Segment =
 
 /** 只处理由 webchat 代理的附件，避免正文里出现任意外链媒体 */
 function isAttachment(url: string): boolean {
-  return url.includes('/api/astrbot/attachment/')
+  try {
+    const parsed = new URL(url, window.location.origin)
+    const apiOrigin = new URL(API_BASE || window.location.origin, window.location.origin).origin
+    return (parsed.origin === window.location.origin || parsed.origin === apiOrigin) &&
+      parsed.pathname.startsWith('/api/astrbot/attachment/')
+  } catch {
+    return false
+  }
 }
 
 function resolveUrl(url: string): string {

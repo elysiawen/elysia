@@ -515,6 +515,27 @@
   min-width: 0;
 }
 
+/* 多气泡按回复顺序轻柔浮现，避免同时跳出造成拥挤感 */
+.chat-msg-bubble-enter {
+  opacity: 0;
+  transform: translateY(7px) scale(0.98);
+  animation: chatBubbleIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) var(--bubble-delay, 0ms) forwards;
+  will-change: opacity, transform;
+}
+
+@keyframes chatBubbleIn {
+  from { opacity: 0; transform: translateY(7px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-msg-bubble-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* 图片 / 语音 / 视频 / 文件独立成气泡，不加气泡底色和内边距 */
 .chat-msg.assistant .chat-msg-bubble.chat-msg-bubble-media {
   padding: 0;

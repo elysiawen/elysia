@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { parseMessage, splitBubbles, type Segment } from '../lib/media'
 
 /** 渲染单个片段：文本 / 图片 / 语音 / 视频 / 文件下载 */
@@ -92,12 +93,13 @@ export function MessageBubbles({ content }: { content: string }) {
     <div className="chat-msg-stack">
       {bubbles.map((segment, i) => (
         <div
-          key={i}
+          key={`${segment.type}-${i}-${segment.type === 'text' ? segment.text : segment.url}`}
           className={
             segment.type === 'text'
-              ? 'chat-msg-bubble'
-              : 'chat-msg-bubble chat-msg-bubble-media'
+              ? 'chat-msg-bubble chat-msg-bubble-enter'
+              : 'chat-msg-bubble chat-msg-bubble-media chat-msg-bubble-enter'
           }
+          style={{ '--bubble-delay': `${Math.min(i * 90, 450)}ms` } as CSSProperties}
         >
           <SegmentContent segment={segment} />
         </div>
