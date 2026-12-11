@@ -14,6 +14,8 @@
   --pink-light: #ffd5ec;
   --violet: #b59aff;
   --line: rgba(255, 220, 244, 0.11);
+  /* 页面左右留白：小屏 20px，随视口增大，最多 96px */
+  --page-gutter: clamp(20px, 5.5vw, 96px);
 }
 
 * {

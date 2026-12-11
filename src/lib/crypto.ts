@@ -22,6 +22,8 @@ function resolveError(raw: string | undefined): string {
   return ERROR_MAP[raw] ?? raw
 }
 
+export { resolveError }
+
 export function getSessionToken(): string {
   const key = 'elysia-chat-session'
   let token = localStorage.getItem(key)
@@ -32,7 +34,7 @@ export function getSessionToken(): string {
   return token
 }
 
-async function signRequest(
+export async function signRequest(
   method: string,
   path: string,
   body = '',

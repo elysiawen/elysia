@@ -12,6 +12,7 @@ import StorySection from './components/StorySection'
 import RelationsSection from './components/RelationsSection'
 import TheySaySection from './components/TheySaySection'
 import Footer from './components/Footer'
+import WallSection from './components/WallSection'
 import { useQuotePool } from './hooks/useQuotePool'
 
 const scrambleChars = '爱莉希雅ABCDEFGHIJKLMNOPQRSTUVWXYZあいうえお♡♪'
@@ -85,12 +86,12 @@ function useDaysSinceFirstVisit() {
 
 export default function App() {
   const shellRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
   const petalCanvasRef = useRef<HTMLCanvasElement>(null)
   const trailCanvasRef = useRef<HTMLCanvasElement>(null)
   const whisperRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLParagraphElement>(null)
   const [entered, setEntered] = useState(false)
-  const [scrollProgress, setScrollProgress] = useState(0)
   const elapsed = useElapsed()
   const daysSinceVisit = useDaysSinceFirstVisit()
   const timeSlot = getTimeSlot(new Date().getHours())
@@ -127,22 +128,29 @@ export default function App() {
   }, [cycleQuote])
 
   useEffect(() => {
+    const bar = progressRef.current
+    if (!bar) return
     let raf = 0
+    let max = 0
     const update = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      setScrollProgress(max > 0 ? Math.min(window.scrollY / max, 1) : 0)
       raf = 0
+      const progress = max > 0 ? Math.min(window.scrollY / max, 1) : 0
+      bar.style.transform = `scaleX(${progress.toFixed(4)})`
+    }
+    const measure = () => {
+      max = document.documentElement.scrollHeight - window.innerHeight
+      update()
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
     }
-    update()
+    measure()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', measure)
     return () => {
-      cancelAnimationFrame(raf)
+      if (raf) cancelAnimationFrame(raf)
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', measure)
     }
   }, [])
 
@@ -369,6 +377,8 @@ export default function App() {
     const canvas = trailCanvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // 触屏设备没有鼠标拖尾，不再空跑每帧清屏
+    if (window.matchMedia('(pointer: coarse)').matches) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     let width = window.innerWidth
     let height = window.innerHeight
@@ -413,13 +423,16 @@ export default function App() {
       lastX = event.clientX
       lastY = event.clientY
       lastTime = now
+      if (particles.length > 0) start()
     }
     window.addEventListener('pointermove', onMove, { passive: true })
 
     const draw = (now: number) => {
+      raf = 0
       const dt = previous ? Math.min((now - previous) / 1000, 0.04) : 0.016
       previous = now
       ctx.clearRect(0, 0, width, height)
+      if (particles.length === 0) return
       for (let i = particles.length - 1; i >= 0; i -= 1) {
         const particle = particles[i]
         particle.life -= dt / particle.maxLife
@@ -446,11 +459,25 @@ export default function App() {
         ctx.fill()
         ctx.restore()
       }
+      if (particles.length > 0) raf = requestAnimationFrame(draw)
+    }
+    const start = () => {
+      if (raf) return
+      previous = 0
       raf = requestAnimationFrame(draw)
     }
-    raf = requestAnimationFrame(draw)
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (raf) cancelAnimationFrame(raf)
+        raf = 0
+      } else if (particles.length > 0) {
+        start()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      cancelAnimationFrame(raf)
+      if (raf) cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('resize', resize)
     }
@@ -458,7 +485,7 @@ export default function App() {
 
   return (
     <div ref={shellRef} className={`site-shell ${entered ? 'is-ready' : ''}`}>
-      <div className="scroll-progress" style={{ transform: `scaleX(${scrollProgress})` }} />
+      <div ref={progressRef} className="scroll-progress" />
       <div className="ambient-scene" aria-hidden>
         <div className="ambient-aurora" /><div className="ambient-grid" /><div className="ambient-noise" />
         <div className="ambient-orb ambient-orb-a" /><div className="ambient-orb ambient-orb-b" />
@@ -512,6 +539,8 @@ export default function App() {
             <p>愿你前行的道路有群星闪耀，愿你留下的足迹有百花绽放。</p>
           </div>
         </section>
+
+        <WallSection />
       </main>
 
       <Footer engrave={engrave} />
