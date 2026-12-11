@@ -1,8 +1,72 @@
-/* 留言墙 */
+/* ============================================================
+   留言墙 · Your Story
+   三种展示：卡片墙 / 弹幕 / 满天星
+   ============================================================ */
+
 .wall-section {
+  --accent: #ff9ed2;
+  --accent-soft: rgba(255, 158, 210, .18);
+  --glow: rgba(255, 158, 210, .28);
   position: relative;
   padding-top: 90px;
   padding-bottom: 56px;
+}
+
+/* 心情色板：所有带 data-mood 的元素共享 */
+.wall-section [data-mood="wish"] {
+  --accent: #ffd9a0;
+  --accent-soft: rgba(255, 217, 160, .17);
+  --glow: rgba(255, 217, 160, .3);
+}
+
+.wall-section [data-mood="memory"] {
+  --accent: #c9adff;
+  --accent-soft: rgba(201, 173, 255, .18);
+  --glow: rgba(201, 173, 255, .3);
+}
+
+.wall-section [data-mood="confess"] {
+  --accent: #ff8fbd;
+  --accent-soft: rgba(255, 143, 189, .19);
+  --glow: rgba(255, 143, 189, .32);
+}
+
+.wall-section [data-mood="promise"] {
+  --accent: #93c6ff;
+  --accent-soft: rgba(147, 198, 255, .17);
+  --glow: rgba(147, 198, 255, .3);
+}
+
+.wall-section [data-mood="flower"] {
+  --accent: #ffb0d8;
+  --accent-soft: rgba(255, 176, 216, .19);
+  --glow: rgba(255, 176, 216, .3);
+}
+
+.wall-section::before,
+.wall-section::after {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  filter: blur(90px);
+}
+
+.wall-section::before {
+  top: 4%;
+  left: -12%;
+  width: 420px;
+  height: 420px;
+  background: rgba(255, 120, 190, .055);
+}
+
+.wall-section::after {
+  right: -14%;
+  bottom: 6%;
+  width: 480px;
+  height: 480px;
+  background: rgba(150, 110, 255, .06);
 }
 
 .wall-ghost {
@@ -26,36 +90,88 @@
   position: relative;
 }
 
-/* 发布区 */
+.wall-heading h2 {
+  max-width: 880px;
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------------
+   发布区
+   ------------------------------------------------------------ */
+
 .wall-compose {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin-bottom: 28px;
-  padding: 26px 28px 22px;
-  border-radius: 22px;
+  gap: 16px;
+  margin-bottom: 26px;
+  padding: 24px 28px 22px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 26px;
+  background:
+    linear-gradient(158deg, rgba(35, 21, 50, .92), rgba(12, 7, 21, .9)) padding-box,
+    linear-gradient(140deg, rgba(255, 158, 210, .38), rgba(181, 154, 255, .2) 42%, rgba(255, 255, 255, .05) 70%, rgba(255, 158, 210, .22)) border-box;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .05), 0 26px 70px rgba(0, 0, 0, .26);
+  backdrop-filter: blur(20px);
 }
 
-.wall-compose-row {
+.wall-compose-aurora {
+  position: absolute;
+  top: -70%;
+  left: 50%;
+  width: 130%;
+  height: 150%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 140, 200, .13), transparent 58%);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: wallAurora 14s ease-in-out infinite alternate;
+}
+
+.wall-compose > *:not(.wall-compose-aurora) {
+  position: relative;
+  z-index: 1;
+}
+
+.wall-compose-label {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+
+.wall-compose-label .mini-label {
+  margin-bottom: 0;
+}
+
+.wall-compose-tip {
+  color: rgba(243, 214, 233, .3);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.wall-compose-identity {
+  display: flex;
+  align-items: flex-start;
   gap: 14px;
 }
 
 .wall-compose-avatar {
   display: grid;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
+  margin-top: 1px;
   overflow: hidden;
   place-items: center;
-  border: 1px solid rgba(255, 190, 227, .28);
+  border: 1px solid rgba(255, 190, 227, .3);
   border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 190, 227, .3), rgba(120, 80, 170, .18));
+  background: radial-gradient(circle at 30% 25%, rgba(255, 190, 227, .32), rgba(120, 80, 170, .2));
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .02), 0 0 22px -8px rgba(255, 158, 210, .5);
   color: #ffe6f5;
   font-family: var(--font-cn);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .wall-compose-avatar img {
@@ -67,7 +183,7 @@
 .wall-compose-fields {
   display: grid;
   flex: 1;
-  grid-template-columns: 1fr 1.4fr;
+  grid-template-columns: 1fr 1.35fr;
   gap: 10px;
   min-width: 0;
 }
@@ -90,11 +206,11 @@
   padding: 3px;
   border: 1px solid rgba(255, 220, 244, .12);
   border-radius: 999px;
-  background: rgba(10, 6, 18, .55);
+  background: rgba(8, 4, 15, .6);
 }
 
 .wall-avatar-switch button {
-  padding: 6px 10px;
+  padding: 6px 11px;
   border-radius: 999px;
   color: rgba(243, 214, 233, .45);
   font-size: 10px;
@@ -103,7 +219,7 @@
 }
 
 .wall-avatar-switch button.is-active {
-  background: rgba(255, 158, 210, .16);
+  background: rgba(255, 158, 210, .18);
   color: #ffe6f5;
 }
 
@@ -111,14 +227,14 @@
 .wall-textarea {
   width: 100%;
   border: 1px solid rgba(255, 220, 244, .12);
-  border-radius: 12px;
-  background: rgba(10, 6, 18, .55);
+  border-radius: 13px;
+  background: rgba(8, 4, 15, .52);
   color: var(--text);
   font-family: var(--font-cn);
   font-size: 13px;
   letter-spacing: .03em;
   outline: none;
-  transition: border-color .25s ease, background .25s ease, box-shadow .25s ease;
+  transition: border-color .28s ease, background .28s ease, box-shadow .28s ease;
 }
 
 .wall-input {
@@ -126,22 +242,51 @@
 }
 
 .wall-textarea {
-  min-height: 96px;
-  padding: 14px 16px;
-  line-height: 1.9;
+  position: relative;
+  z-index: 1;
+  min-height: 108px;
+  padding: 15px 58px 15px 18px;
+  line-height: 1.95;
   resize: vertical;
+  caret-color: #ffb3dc;
 }
 
 .wall-input::placeholder,
 .wall-textarea::placeholder {
-  color: rgba(243, 214, 233, .32);
+  color: rgba(243, 214, 233, .3);
+}
+
+.wall-input:hover,
+.wall-textarea:hover {
+  border-color: rgba(255, 220, 244, .2);
 }
 
 .wall-input:focus,
 .wall-textarea:focus {
   border-color: rgba(255, 158, 210, .55);
-  background: rgba(16, 9, 27, .75);
-  box-shadow: 0 0 0 3px rgba(255, 158, 210, .08);
+  background: rgba(14, 8, 24, .78);
+  box-shadow: 0 0 0 3px rgba(255, 158, 210, .09), 0 0 26px -12px rgba(255, 158, 210, .6);
+}
+
+.wall-compose-body {
+  position: relative;
+}
+
+.wall-compose-mark {
+  position: absolute;
+  top: -6px;
+  right: 20px;
+  z-index: 2;
+  color: rgba(255, 180, 220, .09);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 76px;
+  line-height: 1;
+  pointer-events: none;
+  transition: color .4s ease;
+}
+
+.wall-compose-body:focus-within .wall-compose-mark {
+  color: rgba(255, 180, 220, .17);
 }
 
 .wall-moods {
@@ -160,22 +305,25 @@
   color: rgba(255, 231, 244, .66);
   font-size: 11px;
   letter-spacing: .1em;
-  transition: border-color .25s ease, background .25s ease, color .25s ease;
+  transition: border-color .28s ease, background .28s ease, color .28s ease, transform .28s ease;
 }
 
 .wall-mood-chip > span {
-  color: rgba(255, 172, 216, .8);
+  color: var(--accent);
+  transition: color .28s ease;
 }
 
 .wall-mood-chip:hover {
-  border-color: rgba(255, 172, 216, .4);
+  border-color: var(--accent-soft);
   color: #ffe6f5;
+  transform: translateY(-1px);
 }
 
 .wall-mood-chip.is-active {
-  border-color: rgba(255, 158, 210, .6);
-  background: rgba(255, 158, 210, .12);
-  color: #ffe6f5;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #fff4fb;
+  box-shadow: 0 8px 22px -14px var(--glow);
 }
 
 .wall-compose-foot {
@@ -186,31 +334,83 @@
 }
 
 .wall-counter {
-  color: rgba(243, 214, 233, .35);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(243, 214, 233, .38);
   font-size: 11px;
   letter-spacing: .1em;
 }
 
-.wall-submit {
-  padding: 11px 26px;
+.wall-counter-track {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 3px;
+  overflow: hidden;
   border-radius: 999px;
-  background: linear-gradient(110deg, #ff9ed2, #c4a4ff);
-  box-shadow: 0 12px 30px rgba(255, 122, 194, .18);
+  background: rgba(255, 220, 244, .1);
+}
+
+.wall-counter-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff9ed2, #c4a4ff);
+  box-shadow: 0 0 10px rgba(255, 158, 210, .5);
+  transition: width .2s ease;
+}
+
+.wall-submit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 24px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(118deg, #ffb9df, #ff9ed2 40%, #c4a4ff);
+  box-shadow: 0 14px 34px rgba(255, 122, 194, .24), inset 0 1px rgba(255, 255, 255, .55);
   color: #2a0f22;
   font-family: var(--font-cn);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: .12em;
-  transition: transform .25s ease, box-shadow .25s ease, opacity .25s ease;
+  letter-spacing: .14em;
+  transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease, opacity .3s ease;
+}
+
+.wall-submit svg {
+  width: 15px;
+  height: 15px;
+  transition: transform .35s ease;
+}
+
+.wall-submit::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .55) 46%, transparent 62%);
+  transform: translateX(-140%);
+  transition: transform .9s ease;
+  pointer-events: none;
 }
 
 .wall-submit:hover:not(:disabled) {
-  box-shadow: 0 16px 36px rgba(255, 122, 194, .26);
+  box-shadow: 0 18px 40px rgba(255, 122, 194, .34), inset 0 1px rgba(255, 255, 255, .6);
   transform: translateY(-2px);
 }
 
+.wall-submit:hover:not(:disabled)::after {
+  transform: translateX(140%);
+}
+
+.wall-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
 .wall-submit:disabled {
-  opacity: .6;
+  opacity: .62;
   cursor: not-allowed;
 }
 
@@ -228,18 +428,27 @@
   color: #ffc6e2;
 }
 
-/* 工具栏 */
+/* ------------------------------------------------------------
+   工具栏
+   ------------------------------------------------------------ */
+
 .wall-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 22px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(10, 6, 18, .42);
+  backdrop-filter: blur(16px);
 }
 
 .wall-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   color: var(--muted);
   font-size: 12px;
   letter-spacing: .08em;
@@ -248,46 +457,113 @@
 .wall-total strong {
   margin: 0 2px;
   color: #ffc6e2;
-  font-size: 15px;
-  font-weight: 600;
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.wall-total-dot {
+  width: 5px;
+  height: 5px;
+  background: #ffabd5;
+  box-shadow: 0 0 10px rgba(255, 155, 205, .8);
+  transform: rotate(45deg);
+  animation: wallPulse 2.8s ease-in-out infinite;
 }
 
 .wall-view-toggle {
+  position: relative;
   display: inline-flex;
+  flex: 0 0 auto;
   margin-left: auto;
-  padding: 3px;
-  border: 1px solid var(--line);
+  padding: 4px;
+  border: 1px solid rgba(255, 220, 244, .12);
   border-radius: 999px;
-  background: rgba(10, 6, 18, .5);
+  background: rgba(8, 4, 15, .6);
+}
+
+.wall-view-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(255, 158, 210, .26), rgba(181, 154, 255, .22));
+  box-shadow: inset 0 1px rgba(255, 255, 255, .16), 0 6px 18px rgba(255, 122, 194, .16);
+  transform: translateX(calc(var(--idx, 0) * 100%));
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
 }
 
 .wall-view-toggle button {
-  padding: 6px 16px;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 15px;
   border-radius: 999px;
   color: rgba(243, 214, 233, .48);
   font-size: 11px;
-  letter-spacing: .12em;
-  transition: background .25s ease, color .25s ease;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  transition: color .3s ease;
+}
+
+.wall-view-glyph {
+  font-size: 10px;
+  opacity: .55;
+  transition: opacity .3s ease, color .3s ease;
+}
+
+.wall-view-toggle button:hover {
+  color: rgba(255, 231, 244, .85);
 }
 
 .wall-view-toggle button.is-active {
-  background: rgba(255, 158, 210, .16);
-  color: #ffe6f5;
+  color: #fff2fa;
 }
 
+.wall-view-toggle button.is-active .wall-view-glyph {
+  color: #ffb3dc;
+  opacity: 1;
+}
+
+.wall-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wall-mine-btn,
 .wall-shuffle {
-  padding: 7px 18px;
-  border: 1px solid rgba(255, 220, 244, .16);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 15px;
+  border: 1px solid rgba(255, 220, 244, .14);
   border-radius: 999px;
+  background: rgba(255, 255, 255, .015);
   color: rgba(255, 231, 244, .7);
   font-size: 11px;
-  letter-spacing: .12em;
-  transition: border-color .25s ease, color .25s ease;
+  letter-spacing: .1em;
+  transition: border-color .28s ease, background .28s ease, color .28s ease, transform .28s ease;
 }
 
+.wall-mine-btn:hover,
 .wall-shuffle:hover:not(:disabled) {
-  border-color: rgba(255, 172, 216, .5);
+  border-color: rgba(255, 172, 216, .48);
+  background: rgba(255, 158, 210, .08);
   color: #ffe6f5;
+  transform: translateY(-1px);
+}
+
+.wall-shuffle svg {
+  width: 13px;
+  height: 13px;
 }
 
 .wall-shuffle:disabled {
@@ -295,39 +571,643 @@
   cursor: not-allowed;
 }
 
-.wall-mine-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 18px;
-  border: 1px solid rgba(255, 172, 216, .24);
-  border-radius: 999px;
-  color: rgba(255, 231, 244, .78);
-  font-size: 11px;
-  letter-spacing: .12em;
-  transition: border-color .25s ease, background .25s ease, color .25s ease;
-}
-
-.wall-mine-btn:hover {
-  border-color: rgba(255, 172, 216, .55);
-  background: rgba(255, 158, 210, .1);
-  color: #ffe6f5;
-}
-
-.wall-mine-btn > span {
+.wall-mine-count {
   display: inline-grid;
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
   place-items: center;
   border-radius: 999px;
-  background: rgba(255, 158, 210, .2);
+  background: rgba(255, 158, 210, .22);
   color: #ffd9ee;
   font-size: 10px;
   letter-spacing: 0;
 }
 
-/* 我的留言 */
+/* ------------------------------------------------------------
+   展示区基础
+   ------------------------------------------------------------ */
+
+.wall-stage {
+  position: relative;
+}
+
+.wall-stage.is-cards {
+  columns: 3;
+  column-gap: 18px;
+}
+
+.wall-stage.is-cards .wall-card {
+  margin-bottom: 18px;
+  break-inside: avoid;
+}
+
+.wall-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 72px 20px;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: .1em;
+  text-align: center;
+}
+
+.wall-state p {
+  margin: 0;
+}
+
+.wall-state-orb {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 180, 220, .28);
+  border-top-color: #ff9ed2;
+  border-radius: 50%;
+  animation: wallSpin 1.5s linear infinite;
+}
+
+.wall-state-orb.is-idle {
+  display: grid;
+  width: auto;
+  height: auto;
+  place-items: center;
+  border: 0;
+  color: #ffc6e2;
+  font-size: 22px;
+  text-shadow: 0 0 20px rgba(255, 150, 205, .7);
+  animation: wallTwinkle 3.4s ease-in-out infinite;
+}
+
+.wall-stage.is-danmaku .wall-state,
+.wall-stage.is-starry .wall-state {
+  height: 100%;
+  padding: 0;
+}
+
+/* ------------------------------------------------------------
+   卡片墙
+   ------------------------------------------------------------ */
+
+.wall-card {
+  position: relative;
+  padding: 20px 20px 14px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background:
+    linear-gradient(158deg, rgba(38, 24, 55, .93), rgba(14, 8, 24, .9)) padding-box,
+    linear-gradient(150deg, var(--accent-soft), rgba(255, 255, 255, .07) 40%, rgba(255, 255, 255, .02) 72%, var(--accent-soft)) border-box;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .04), 0 18px 42px rgba(0, 0, 0, .22);
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .45s ease;
+  animation: wallCardIn .7s cubic-bezier(.22, 1, .36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.wall-card-glow {
+  position: absolute;
+  top: -46%;
+  right: -32%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--glow), transparent 70%);
+  opacity: .5;
+  transition: opacity .45s ease, transform .7s ease;
+  pointer-events: none;
+}
+
+.wall-card-quote {
+  position: absolute;
+  right: 14px;
+  bottom: -18px;
+  color: rgba(255, 220, 242, .04);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 88px;
+  line-height: 1;
+  pointer-events: none;
+  transition: color .45s ease;
+}
+
+.wall-card::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .05) 46%, transparent 60%);
+  transform: translateX(-130%);
+  transition: transform 1s ease;
+  pointer-events: none;
+}
+
+.wall-card:hover {
+  box-shadow:
+    inset 0 1px rgba(255, 255, 255, .06),
+    0 26px 56px rgba(0, 0, 0, .34),
+    0 0 0 1px var(--accent-soft),
+    0 22px 60px -26px var(--glow);
+  transform: translateY(-6px);
+}
+
+.wall-card:hover::after {
+  transform: translateX(130%);
+}
+
+.wall-card:hover .wall-card-glow {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.wall-card:hover .wall-card-quote {
+  color: rgba(255, 220, 242, .07);
+}
+
+.wall-card-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 13px;
+}
+
+.wall-avatar {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid var(--accent-soft);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, var(--accent-soft), rgba(120, 80, 170, .2));
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .02), 0 0 20px -8px var(--glow);
+  color: #ffe9f6;
+}
+
+.wall-avatar-fallback {
+  font-family: var(--font-cn);
+  font-size: 14px;
+}
+
+.wall-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wall-card-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wall-card-who strong {
+  overflow: hidden;
+  color: rgba(255, 246, 252, .92);
+  font-family: var(--font-cn);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wall-card-who time {
+  color: rgba(243, 214, 233, .32);
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.wall-mood {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .02);
+  color: var(--accent);
+  font-size: 9px;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+
+.wall-card-text {
+  position: relative;
+  z-index: 1;
+  color: rgba(255, 246, 252, .8);
+  font-family: var(--font-cn);
+  font-size: 13.5px;
+  letter-spacing: .02em;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wall-card-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 220, 244, .07);
+}
+
+.wall-flower {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .015);
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: .06em;
+  transition: background .28s ease, border-color .28s ease, transform .28s ease, box-shadow .28s ease;
+}
+
+.wall-flower-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.wall-flower:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 8px 20px -12px var(--glow);
+  transform: translateY(-1px);
+}
+
+.wall-flower.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #fff6fb;
+  cursor: default;
+}
+
+.wall-flower.is-active::before {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  content: "";
+  animation: wallFlowerRing .9s ease-out forwards;
+  pointer-events: none;
+}
+
+.wall-flower.is-active .wall-flower-icon {
+  animation: wallFlowerPop .7s cubic-bezier(.22, 1, .36, 1);
+}
+
+.wall-flower.is-compact {
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+.wall-flower.is-compact .wall-flower-icon {
+  font-size: 10px;
+}
+
+.wall-delete {
+  margin-left: auto;
+  color: rgba(243, 214, 233, .28);
+  font-size: 10px;
+  letter-spacing: .1em;
+  transition: color .25s ease;
+}
+
+.wall-delete:hover {
+  color: #ff9db4;
+}
+
+.wall-delete-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: .06em;
+}
+
+.wall-delete-confirm button:first-child {
+  color: #ff9db4;
+}
+
+.wall-delete-confirm button:last-child {
+  color: rgba(243, 214, 233, .42);
+}
+
+.wall-delete-confirm button:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------
+   弹幕
+   ------------------------------------------------------------ */
+
+.wall-stage.is-danmaku {
+  height: var(--danmaku-height, 440px);
+  overflow: hidden;
+  /* 不铺背景板，让弹幕直接漂浮在站点背景之上 */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 7%, #000 93%, transparent 100%);
+}
+
+.wall-danmaku {
+  position: absolute;
+  top: calc(6% + var(--lane, 0) * 14%);
+  left: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(82%, 620px);
+  padding: 7px 11px 7px 8px;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  background: linear-gradient(118deg, rgba(41, 24, 58, .95), rgba(15, 8, 26, .92));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .3), 0 0 26px -14px var(--glow), inset 0 1px rgba(255, 255, 255, .05);
+  white-space: nowrap;
+  animation: wallDanmakuRtl var(--dur, 22s) linear infinite;
+  animation-delay: var(--delay, 0s);
+  transition: border-color .3s ease, box-shadow .3s ease;
+  will-change: transform;
+}
+
+.wall-danmaku:hover {
+  z-index: 4;
+  border-color: var(--accent);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .42), 0 0 30px -10px var(--glow), inset 0 1px rgba(255, 255, 255, .07);
+  animation-play-state: paused;
+}
+
+.wall-danmaku .wall-avatar {
+  width: 22px;
+  height: 22px;
+  box-shadow: none;
+}
+
+.wall-danmaku .wall-avatar-fallback {
+  font-size: 10px;
+}
+
+.wall-danmaku strong {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-family: var(--font-cn);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .06em;
+}
+
+.wall-danmaku-text {
+  max-width: 44vw;
+  overflow: hidden;
+  color: rgba(255, 246, 252, .8);
+  font-family: var(--font-cn);
+  font-size: 12px;
+  letter-spacing: .02em;
+  text-overflow: ellipsis;
+}
+
+.wall-danmaku .wall-flower {
+  border-color: transparent;
+  background: transparent;
+  padding: 2px 6px;
+}
+
+.wall-danmaku .wall-flower:hover:not(:disabled) {
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+.wall-danmaku-delete {
+  flex-shrink: 0;
+  color: rgba(243, 214, 233, .3);
+  font-size: 10px;
+  letter-spacing: .04em;
+  transition: color .25s ease;
+}
+
+.wall-danmaku-delete:hover,
+.wall-danmaku-delete.is-confirm {
+  color: #ff9db4;
+}
+
+/* ------------------------------------------------------------
+   满天星
+   ------------------------------------------------------------ */
+
+.wall-stage.is-starry {
+  height: var(--starry-height, 500px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 220, 244, .08);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% -12%, rgba(130, 96, 220, .3), transparent 62%),
+    radial-gradient(ellipse 55% 50% at 88% 88%, rgba(255, 110, 180, .12), transparent 66%),
+    radial-gradient(ellipse 60% 50% at 8% 72%, rgba(90, 140, 255, .1), transparent 66%),
+    linear-gradient(180deg, #0a0518, #05020c 72%);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .04), 0 34px 90px rgba(0, 0, 0, .34);
+}
+
+.wall-starry {
+  position: absolute;
+  inset: 0;
+}
+
+.wall-starry-nebula {
+  position: absolute;
+  top: -20%;
+  left: -10%;
+  width: 120%;
+  height: 90%;
+  background:
+    radial-gradient(ellipse 42% 48% at 42% 40%, rgba(168, 128, 255, .2), transparent 70%),
+    radial-gradient(ellipse 34% 40% at 18% 62%, rgba(255, 120, 190, .12), transparent 70%);
+  filter: blur(22px);
+  animation: wallAurora 20s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.wall-starry-dust {
+  position: absolute;
+  inset: -10%;
+  background-image:
+    radial-gradient(1.4px 1.4px at 8% 12%, rgba(255, 235, 250, .55), transparent),
+    radial-gradient(1.2px 1.2px at 22% 38%, rgba(255, 235, 250, .35), transparent),
+    radial-gradient(1.6px 1.6px at 37% 16%, rgba(255, 235, 250, .45), transparent),
+    radial-gradient(1.2px 1.2px at 52% 62%, rgba(255, 235, 250, .3), transparent),
+    radial-gradient(1.5px 1.5px at 68% 28%, rgba(255, 235, 250, .5), transparent),
+    radial-gradient(1.2px 1.2px at 83% 55%, rgba(255, 235, 250, .34), transparent),
+    radial-gradient(1.4px 1.4px at 94% 18%, rgba(255, 235, 250, .42), transparent),
+    radial-gradient(1.2px 1.2px at 12% 74%, rgba(255, 235, 250, .3), transparent),
+    radial-gradient(1.3px 1.3px at 45% 86%, rgba(255, 235, 250, .32), transparent),
+    radial-gradient(1.2px 1.2px at 72% 82%, rgba(255, 235, 250, .3), transparent),
+    radial-gradient(1.1px 1.1px at 30% 56%, rgba(255, 235, 250, .28), transparent),
+    radial-gradient(1.3px 1.3px at 60% 78%, rgba(255, 235, 250, .24), transparent);
+  animation: wallDustDrift 30s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+.wall-starry-hint {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  z-index: 3;
+  color: rgba(255, 220, 242, .26);
+  font-size: 9px;
+  letter-spacing: .22em;
+  pointer-events: none;
+}
+
+.wall-constellation {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wall-constellation line {
+  stroke: rgba(255, 196, 232, .26);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+  animation: wallConstellation 10s linear infinite;
+}
+
+.wall-star {
+  position: absolute;
+  top: var(--sy);
+  left: var(--sx);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: none;
+  transform: translate(-50%, -50%);
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), opacity .4s ease;
+}
+
+.wall-star:hover {
+  transform: translate(-50%, -50%) scale(1.1);
+}
+
+.wall-star.is-active {
+  transform: translate(-50%, -50%) scale(1.16);
+}
+
+.wall-starry.is-focused .wall-star:not(.is-active) {
+  opacity: .26;
+}
+
+.wall-star-core {
+  display: block;
+  width: calc(var(--ssize, 16px) * 1.7);
+  height: calc(var(--ssize, 16px) * 1.7);
+  background: radial-gradient(circle at 50% 50%, #fff 0%, #ffe6f7 28%, var(--accent) 62%, transparent 76%);
+  clip-path: polygon(50% 0%, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0% 50%, 42% 42%);
+  filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 0 16px var(--glow));
+  animation: wallTwinkle 4.6s ease-in-out infinite;
+  animation-delay: var(--twinkle, 0s);
+  transition: transform .4s cubic-bezier(.22, 1, .36, 1), filter .4s ease;
+}
+
+.wall-star:hover .wall-star-core,
+.wall-star.is-active .wall-star-core {
+  filter: drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 26px var(--glow)) drop-shadow(0 0 44px var(--glow));
+  transform: scale(1.28);
+}
+
+.wall-star-label {
+  max-width: 104px;
+  overflow: hidden;
+  color: rgba(255, 235, 248, .38);
+  font-family: var(--font-cn);
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity .3s ease, transform .3s ease, color .3s ease;
+}
+
+.wall-star:hover .wall-star-label,
+.wall-star.is-active .wall-star-label {
+  color: rgba(255, 240, 250, .92);
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.wall-star-card {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100% - 36px);
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 96% 0%, var(--glow), transparent 58%) padding-box,
+    linear-gradient(158deg, rgba(33, 20, 47, .97), rgba(12, 7, 22, .97)) padding-box,
+    linear-gradient(150deg, var(--accent-soft), rgba(255, 255, 255, .12) 50%, var(--accent-soft)) border-box;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .5), 0 0 70px -22px var(--glow);
+  transform: translateX(-50%);
+  animation: wallStarCardIn .45s cubic-bezier(.22, 1, .36, 1);
+}
+
+.wall-star-card-body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 20px 22px 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+
+.wall-star-card .wall-card-head {
+  padding-right: 20px;
+}
+
+.wall-star-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  color: rgba(243, 214, 233, .4);
+  font-size: 12px;
+  transition: color .25s ease, transform .25s ease;
+}
+
+.wall-star-close:hover {
+  color: #ffd9ee;
+  transform: rotate(90deg);
+}
+
+/* ------------------------------------------------------------
+   我的留言
+   ------------------------------------------------------------ */
+
 .wall-mine-overlay {
   position: fixed;
   inset: 0;
@@ -335,23 +1215,42 @@
   display: grid;
   padding: 24px;
   place-items: center;
-  background: rgba(5, 2, 10, .72);
-  backdrop-filter: blur(6px);
+  background: rgba(5, 2, 10, .74);
+  backdrop-filter: blur(8px);
   animation: wallMineFade .25s ease;
 }
 
 .wall-mine-panel {
+  position: relative;
   display: flex;
-  width: min(600px, 100%);
-  max-height: min(78vh, 720px);
+  width: min(620px, 100%);
+  max-height: min(80vh, 740px);
   flex-direction: column;
   padding: 24px 24px 18px;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: linear-gradient(150deg, rgba(34, 20, 48, .96), rgba(14, 8, 24, .96));
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
-  animation: wallMineIn .3s cubic-bezier(.22, 1, .36, 1);
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background:
+    linear-gradient(155deg, rgba(34, 20, 49, .97), rgba(13, 8, 23, .97)) padding-box,
+    linear-gradient(140deg, rgba(255, 158, 210, .32), rgba(181, 154, 255, .18) 48%, rgba(255, 158, 210, .2)) border-box;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, .55);
+  animation: wallMineIn .35s cubic-bezier(.22, 1, .36, 1);
+}
+
+.wall-mine-aurora {
+  position: absolute;
+  top: -60%;
+  left: 50%;
+  width: 120%;
+  height: 130%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255, 140, 200, .1), transparent 60%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.wall-mine-panel > *:not(.wall-mine-aurora) {
+  position: relative;
+  z-index: 1;
 }
 
 .wall-mine-head {
@@ -363,7 +1262,7 @@
 
 .wall-mine-head h3 {
   font-family: var(--font-cn);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 500;
   letter-spacing: .04em;
 }
@@ -375,18 +1274,19 @@
 .wall-mine-close {
   color: rgba(243, 214, 233, .4);
   font-size: 13px;
-  transition: color .25s ease;
+  transition: color .25s ease, transform .25s ease;
 }
 
 .wall-mine-close:hover {
   color: #ffd9ee;
+  transform: rotate(90deg);
 }
 
 .wall-mine-hint {
   margin: 12px 0 16px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  color: rgba(243, 214, 233, .45);
+  color: rgba(243, 214, 233, .42);
   font-size: 11px;
   letter-spacing: .05em;
   line-height: 1.8;
@@ -396,7 +1296,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -405,7 +1305,13 @@
   padding: 14px 16px;
   border: 1px solid rgba(255, 220, 244, .1);
   border-radius: 16px;
-  background: rgba(10, 6, 18, .55);
+  background: linear-gradient(150deg, rgba(24, 14, 37, .72), rgba(10, 6, 18, .6));
+  transition: border-color .28s ease, background .28s ease;
+}
+
+.wall-mine-item:hover {
+  border-color: rgba(255, 172, 216, .28);
+  background: linear-gradient(150deg, rgba(32, 18, 47, .8), rgba(12, 7, 22, .66));
 }
 
 .wall-mine-meta {
@@ -428,6 +1334,7 @@
 }
 
 .wall-mine-meta time {
+  margin-left: auto;
   color: rgba(243, 214, 233, .34);
   font-size: 10px;
   letter-spacing: .06em;
@@ -463,6 +1370,118 @@
   text-align: center;
 }
 
+/* ------------------------------------------------------------
+   动画
+   ------------------------------------------------------------ */
+
+@keyframes wallAurora {
+  from {
+    opacity: .7;
+    transform: translate(-50%, -2%) scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 2%) scale(1.08);
+  }
+}
+
+@keyframes wallPulse {
+  0%, 100% {
+    opacity: .45;
+    box-shadow: 0 0 6px rgba(255, 155, 205, .5);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 16px rgba(255, 155, 205, .9);
+  }
+}
+
+@keyframes wallSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wallCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wallFlowerRing {
+  from {
+    opacity: .9;
+    transform: scale(.86);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes wallFlowerPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.45) rotate(18deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes wallDanmakuRtl {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-100% - 110vw), 0, 0);
+  }
+}
+
+@keyframes wallDustDrift {
+  from {
+    opacity: .55;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: .95;
+    transform: translate3d(1.2%, -1%, 0);
+  }
+}
+
+@keyframes wallConstellation {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+
+@keyframes wallTwinkle {
+  0%, 100% {
+    opacity: .5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes wallStarCardIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
 @keyframes wallMineFade {
   from {
     opacity: 0;
@@ -475,7 +1494,7 @@
 @keyframes wallMineIn {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(.98);
+    transform: translateY(16px) scale(.98);
   }
   to {
     opacity: 1;
@@ -483,496 +1502,9 @@
   }
 }
 
-/* 展示区 */
-.wall-stage {
-  position: relative;
-}
-
-.wall-stage.is-cards {
-  columns: 3;
-  column-gap: 20px;
-}
-
-.wall-stage.is-cards .wall-card {
-  margin-bottom: 20px;
-  break-inside: avoid;
-}
-
-.wall-state {
-  padding: 60px 20px;
-  color: var(--muted);
-  font-size: 13px;
-  letter-spacing: .1em;
-  text-align: center;
-}
-
-.wall-stage.is-danmaku .wall-state,
-.wall-stage.is-starry .wall-state {
-  display: grid;
-  height: 100%;
-  padding: 0;
-  place-items: center;
-}
-
-/* 弹幕 */
-.wall-stage.is-danmaku {
-  height: var(--danmaku-height, 420px);
-  overflow: hidden;
-  border: 1px solid rgba(255, 220, 244, .08);
-  border-radius: 26px;
-  background:
-    radial-gradient(ellipse 60% 55% at 18% 8%, rgba(255, 158, 210, .07), transparent 60%),
-    radial-gradient(ellipse 55% 50% at 86% 92%, rgba(181, 154, 255, .08), transparent 60%),
-    rgba(8, 4, 15, .4);
-}
-
-.wall-stage.is-danmaku::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background-image:
-    radial-gradient(1.3px 1.3px at 14% 22%, rgba(255, 225, 248, .4), transparent),
-    radial-gradient(1.1px 1.1px at 38% 68%, rgba(255, 225, 248, .3), transparent),
-    radial-gradient(1.5px 1.5px at 63% 30%, rgba(255, 225, 248, .38), transparent),
-    radial-gradient(1.1px 1.1px at 84% 74%, rgba(255, 225, 248, .26), transparent);
-}
-
-.wall-danmaku {
-  position: absolute;
-  top: calc(8% + var(--lane) * 13.5%);
-  left: 100%;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 82%;
-  padding: 7px 14px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 220, 244, .11);
-  border-radius: 999px;
-  background: rgba(24, 14, 36, .74);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .2);
-  white-space: nowrap;
-  animation: danmakuFly var(--dur) linear infinite;
-  animation-delay: var(--delay);
-  will-change: transform;
-}
-
-.wall-stage.is-danmaku:hover .wall-danmaku {
-  animation-play-state: paused;
-}
-
-.wall-danmaku-avatar {
-  display: grid;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 190, 227, .42), rgba(120, 80, 170, .28));
-  color: #ffe6f5;
-  font-family: var(--font-cn);
-  font-size: 10px;
-}
-
-.wall-danmaku strong {
-  flex-shrink: 0;
-  color: rgba(255, 198, 226, .9);
-  font-family: var(--font-cn);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: .06em;
-}
-
-.wall-danmaku-text {
-  max-width: 46vw;
-  overflow: hidden;
-  color: rgba(255, 244, 251, .8);
-  font-family: var(--font-cn);
-  font-size: 12px;
-  letter-spacing: .02em;
-  text-overflow: ellipsis;
-}
-
-.wall-danmaku-flower {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  color: rgba(255, 198, 226, .6);
-  font-size: 10px;
-  transition: color .25s ease;
-}
-
-.wall-danmaku-flower:hover:not(:disabled) {
-  color: #ffd9ee;
-}
-
-.wall-danmaku-flower.is-active {
-  color: rgba(255, 158, 210, .85);
-  cursor: default;
-}
-
-.wall-danmaku-delete {
-  flex-shrink: 0;
-  color: rgba(243, 214, 233, .3);
-  font-size: 10px;
-  letter-spacing: .04em;
-  transition: color .25s ease;
-}
-
-.wall-danmaku-delete:hover,
-.wall-danmaku-delete.is-confirm {
-  color: #ff9db4;
-}
-
-@keyframes danmakuFly {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(-100% - 100vw));
-  }
-}
-
-/* 满天星 */
-.wall-stage.is-starry {
-  height: var(--starry-height, 470px);
-  overflow: hidden;
-  border: 1px solid rgba(255, 220, 244, .08);
-  border-radius: 26px;
-  background:
-    radial-gradient(ellipse 80% 70% at 50% 0%, rgba(120, 90, 200, .2), transparent 65%),
-    radial-gradient(ellipse 70% 60% at 18% 92%, rgba(255, 120, 190, .1), transparent 65%),
-    linear-gradient(180deg, #0a0514, #06030c);
-}
-
-.wall-stage.is-starry::before {
-  position: absolute;
-  inset: -10%;
-  content: "";
-  pointer-events: none;
-  background-image:
-    radial-gradient(1.4px 1.4px at 8% 12%, rgba(255, 235, 250, .55), transparent),
-    radial-gradient(1.2px 1.2px at 22% 38%, rgba(255, 235, 250, .35), transparent),
-    radial-gradient(1.6px 1.6px at 37% 16%, rgba(255, 235, 250, .45), transparent),
-    radial-gradient(1.2px 1.2px at 52% 62%, rgba(255, 235, 250, .3), transparent),
-    radial-gradient(1.5px 1.5px at 68% 28%, rgba(255, 235, 250, .5), transparent),
-    radial-gradient(1.2px 1.2px at 83% 55%, rgba(255, 235, 250, .34), transparent),
-    radial-gradient(1.4px 1.4px at 94% 18%, rgba(255, 235, 250, .42), transparent),
-    radial-gradient(1.2px 1.2px at 12% 74%, rgba(255, 235, 250, .3), transparent),
-    radial-gradient(1.3px 1.3px at 45% 86%, rgba(255, 235, 250, .32), transparent),
-    radial-gradient(1.2px 1.2px at 72% 82%, rgba(255, 235, 250, .3), transparent);
-  animation: starfieldDrift 26s ease-in-out infinite alternate;
-}
-
-@keyframes starfieldDrift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(1.5%, -1.2%, 0);
-  }
-}
-
-.wall-starry {
-  position: absolute;
-  inset: 0;
-}
-
-.wall-star {
-  position: absolute;
-  top: var(--sy);
-  left: var(--sx);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 6px;
-  transform: translate(-50%, -50%);
-  transition: transform .3s ease;
-}
-
-.wall-star:hover {
-  transform: translate(-50%, -50%) scale(1.05);
-}
-
-.wall-star-core {
-  color: rgba(255, 230, 249, .78);
-  font-size: var(--ssize);
-  line-height: 1;
-  text-shadow: 0 0 10px rgba(255, 170, 225, .5), 0 0 26px rgba(255, 140, 210, .28);
-  animation: starTwinkle 4.6s ease-in-out infinite;
-  animation-delay: var(--twinkle);
-  transition: transform .35s ease, color .35s ease, text-shadow .35s ease;
-}
-
-.wall-star:hover .wall-star-core,
-.wall-star.is-active .wall-star-core {
-  color: #ffe6f8;
-  text-shadow: 0 0 16px rgba(255, 190, 235, .9), 0 0 40px rgba(255, 140, 210, .55);
-  transform: scale(1.5);
-}
-
-.wall-star-label {
-  max-width: 96px;
-  overflow: hidden;
-  color: rgba(255, 231, 244, .4);
-  font-family: var(--font-cn);
-  font-size: 10px;
-  letter-spacing: .08em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color .3s ease;
-}
-
-.wall-star:hover .wall-star-label,
-.wall-star.is-active .wall-star-label {
-  color: rgba(255, 235, 248, .9);
-}
-
-@keyframes starTwinkle {
-  0%,
-  100% {
-    opacity: .45;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.wall-star-card {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  z-index: 3;
-  width: min(540px, calc(100% - 32px));
-  max-height: calc(100% - 36px);
-  padding: 20px 22px 16px;
-  overflow-y: auto;
-  border-radius: 20px;
-  transform: translateX(-50%);
-  overscroll-behavior: contain;
-  animation: starCardIn .4s cubic-bezier(.22, 1, .36, 1);
-}
-
-.wall-star-close {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  color: rgba(243, 214, 233, .4);
-  font-size: 12px;
-  transition: color .25s ease;
-}
-
-.wall-star-close:hover {
-  color: #ffd9ee;
-}
-
-@keyframes starCardIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 16px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-
-/* 留言卡片 */
-.wall-card {
-  position: relative;
-  padding: 20px 20px 15px;
-  overflow-wrap: anywhere;
-  border: 1px solid rgba(255, 220, 244, .1);
-  border-radius: 18px;
-  background: linear-gradient(150deg, rgba(34, 20, 48, .72), rgba(14, 8, 24, .62));
-  box-shadow: inset 0 1px rgba(255, 255, 255, .035), 0 18px 40px rgba(0, 0, 0, .16);
-  backdrop-filter: blur(14px);
-}
-
-.wall-card::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  border-radius: inherit;
-  background: radial-gradient(circle at 88% 0%, rgba(255, 158, 210, .09), transparent 46%);
-  pointer-events: none;
-}
-
-.wall-card[data-mood="memory"]::before {
-  background: radial-gradient(circle at 88% 0%, rgba(196, 164, 255, .12), transparent 46%);
-}
-
-.wall-card[data-mood="confess"]::before {
-  background: radial-gradient(circle at 88% 0%, rgba(255, 122, 178, .14), transparent 46%);
-}
-
-.wall-card[data-mood="promise"]::before {
-  background: radial-gradient(circle at 88% 0%, rgba(140, 190, 255, .11), transparent 46%);
-}
-
-.wall-card[data-mood="flower"]::before {
-  background: radial-gradient(circle at 88% 0%, rgba(255, 196, 160, .1), transparent 46%);
-}
-
-.wall-card-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-bottom: 13px;
-}
-
-.wall-avatar {
-  position: relative;
-  display: grid;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  overflow: hidden;
-  place-items: center;
-  border: 1px solid rgba(255, 190, 227, .22);
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 25%, rgba(255, 190, 227, .24), rgba(120, 80, 170, .16));
-}
-
-.wall-avatar-fallback {
-  color: #ffe6f5;
-  font-family: var(--font-cn);
-  font-size: 14px;
-}
-
-.wall-avatar img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.wall-card-who {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.wall-card-who strong {
-  overflow: hidden;
-  color: rgba(255, 244, 251, .9);
-  font-family: var(--font-cn);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: .06em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.wall-card-who time {
-  color: rgba(243, 214, 233, .34);
-  font-size: 10px;
-  letter-spacing: .08em;
-}
-
-.wall-mood {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  padding: 3px 9px;
-  border: 1px solid rgba(255, 172, 216, .26);
-  border-radius: 999px;
-  color: rgba(255, 198, 226, .8);
-  font-size: 9px;
-  letter-spacing: .12em;
-}
-
-.wall-card-text {
-  position: relative;
-  color: rgba(255, 244, 251, .78);
-  font-family: var(--font-cn);
-  font-size: 13px;
-  letter-spacing: .02em;
-  line-height: 1.95;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.wall-card-foot {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-  padding-top: 11px;
-  border-top: 1px solid rgba(255, 220, 244, .07);
-}
-
-.wall-flower {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid rgba(255, 172, 216, .2);
-  border-radius: 999px;
-  color: rgba(255, 198, 226, .72);
-  font-size: 11px;
-  letter-spacing: .06em;
-  transition: border-color .25s ease, background .25s ease, color .25s ease;
-}
-
-.wall-flower > span:first-child {
-  font-size: 12px;
-}
-
-.wall-flower:hover:not(:disabled) {
-  border-color: rgba(255, 158, 210, .55);
-  background: rgba(255, 158, 210, .1);
-  color: #ffd9ee;
-}
-
-.wall-flower.is-active {
-  border-color: rgba(255, 158, 210, .4);
-  background: rgba(255, 158, 210, .13);
-  color: #ffd9ee;
-  cursor: default;
-}
-
-.wall-delete {
-  margin-left: auto;
-  color: rgba(243, 214, 233, .28);
-  font-size: 10px;
-  letter-spacing: .1em;
-  transition: color .25s ease;
-}
-
-.wall-delete:hover {
-  color: #ff9db4;
-}
-
-.wall-delete-confirm {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  font-size: 10px;
-  letter-spacing: .06em;
-}
-
-.wall-delete-confirm button:first-child {
-  color: #ff9db4;
-}
-
-.wall-delete-confirm button:last-child {
-  color: rgba(243, 214, 233, .4);
-}
-
-.wall-delete-confirm button:hover {
-  text-decoration: underline;
-}
+/* ------------------------------------------------------------
+   响应式
+   ------------------------------------------------------------ */
 
 @media (max-width: 1024px) {
   .wall-stage.is-cards {
@@ -984,7 +1516,21 @@
   }
 
   .wall-danmaku-text {
-    max-width: 56vw;
+    max-width: 52vw;
+  }
+}
+
+@media (max-width: 820px) {
+  .wall-controls {
+    gap: 12px;
+  }
+
+  .wall-view-toggle {
+    margin-left: 0;
+  }
+
+  .wall-tools {
+    margin-left: auto;
   }
 }
 
@@ -996,13 +1542,29 @@
 
   .wall-compose {
     padding: 20px 18px 18px;
-    border-radius: 18px;
+    border-radius: 20px;
   }
 
   .wall-compose-avatar {
-    width: 34px;
-    height: 34px;
-    font-size: 13px;
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  /* 手机端：昵称跟头像同行，头像来源那一行独占整行，从卡片左边缘开始 */
+  .wall-compose-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .wall-compose-fields {
+    display: contents;
+  }
+
+  .wall-avatar-field {
+    grid-column: 1 / -1;
   }
 
   /* 16px 可避免 iOS 聚焦输入框时自动放大页面 */
@@ -1011,34 +1573,14 @@
     font-size: 16px;
   }
 
-  .wall-compose-row {
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: flex-start;
+  .wall-textarea {
+    min-height: 100px;
+    padding: 14px 48px 14px 15px;
   }
 
-  /* 昵称、头像各占一整行，从卡片左边缘开始 */
-  .wall-compose-fields {
-    display: contents;
-  }
-
-  .wall-compose-row > .wall-input {
-    flex: 1 1 140px;
-    width: auto;
-    min-width: 0;
-  }
-
-  .wall-avatar-field {
-    flex: 1 1 100%;
-  }
-
-  .wall-avatar-switch {
-    align-self: center;
-  }
-
-  .wall-avatar-switch button {
-    padding: 8px 12px;
-    font-size: 11px;
+  .wall-compose-mark {
+    right: 14px;
+    font-size: 62px;
   }
 
   .wall-moods {
@@ -1046,29 +1588,38 @@
   }
 
   .wall-mood-chip {
-    padding: 6px 10px;
+    padding: 6px 11px;
   }
 
   .wall-submit {
-    padding: 12px 24px;
+    padding: 12px 22px;
   }
 
   .wall-stage.is-cards {
     columns: 1;
   }
 
+  .wall-stage.is-starry {
+    border-radius: 22px;
+  }
+
   .wall-danmaku {
     max-width: 90%;
+    gap: 6px;
+    padding: 6px 9px 6px 7px;
   }
 
   .wall-danmaku-text {
-    max-width: 42vw;
+    max-width: 48vw;
   }
 
   .wall-star-card {
     bottom: 12px;
-    padding: 16px 16px 12px;
     border-radius: 16px;
+  }
+
+  .wall-star-card-body {
+    padding: 16px 16px 12px;
   }
 
   .wall-total {
@@ -1077,12 +1628,11 @@
 
   .wall-view-toggle {
     width: 100%;
-    margin-left: 0;
   }
 
-  .wall-view-toggle button {
-    flex: 1;
-    text-align: center;
+  .wall-tools {
+    width: 100%;
+    margin-left: 0;
   }
 
   .wall-mine-btn,
@@ -1091,27 +1641,90 @@
     justify-content: center;
   }
 
-  .wall-controls {
-    gap: 12px;
-  }
-
   .wall-mine-overlay {
     padding: 14px;
   }
 
   .wall-mine-panel {
     padding: 18px 16px 14px;
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .wall-compose-identity {
+    gap: 10px;
+  }
+
+  .wall-compose-label {
+    gap: 4px;
+  }
+
+  .wall-compose-tip {
+    font-size: 9px;
+  }
+
+  .wall-view-toggle button {
+    padding: 7px 8px;
+    font-size: 10px;
+    letter-spacing: .06em;
+  }
+
+  .wall-view-glyph {
+    display: none;
+  }
+
+  .wall-danmaku strong {
+    max-width: 20vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wall-danmaku-text {
+    max-width: 46vw;
+  }
+
+  .wall-starry-hint {
+    top: 12px;
+    left: 14px;
+    font-size: 8px;
+    letter-spacing: .16em;
+  }
+
+  .wall-star-label {
+    max-width: 72px;
+    font-size: 9px;
+  }
+
+  .wall-card {
+    padding: 18px 17px 13px;
     border-radius: 18px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .wall-compose-aurora,
+  .wall-starry-nebula,
+  .wall-starry-dust,
+  .wall-constellation line,
+  .wall-star-core,
+  .wall-total-dot,
+  .wall-state-orb {
+    animation: none;
+  }
+
+  .wall-card {
+    animation: none;
+  }
+
   .wall-stage.is-danmaku {
     display: flex;
     height: auto;
     flex-direction: column;
     gap: 10px;
     padding: 18px;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .wall-danmaku {
@@ -1122,10 +1735,5 @@
 
   .wall-danmaku-text {
     max-width: 100%;
-  }
-
-  .wall-star-core,
-  .wall-stage.is-starry::before {
-    animation: none;
   }
 }

@@ -31,23 +31,60 @@ const VIEW_KEY = 'elysia-wall-view'
 const BATCH_SIZE = 10
 const MAX_SEEN = 60
 
+/** 留空昵称时使用的默认署名 */
+const ANON_NAME = '拾花客'
+
 type ViewMode = 'cards' | 'danmaku' | 'starry'
+
+const MODES: { key: ViewMode; label: string; glyph: string }[] = [
+  { key: 'cards', label: '卡片墙', glyph: '❖' },
+  { key: 'danmaku', label: '弹幕', glyph: '➤' },
+  { key: 'starry', label: '满天星', glyph: '✧' },
+]
 
 /** 满天星里每颗星的位置与大小（按顺序循环使用） */
 const STAR_SLOTS = [
-  { x: 9, y: 18, size: 18 },
-  { x: 24, y: 9, size: 12 },
-  { x: 42, y: 22, size: 22 },
-  { x: 61, y: 10, size: 14 },
-  { x: 80, y: 20, size: 19 },
-  { x: 91, y: 38, size: 12 },
-  { x: 13, y: 44, size: 14 },
-  { x: 33, y: 37, size: 20 },
-  { x: 55, y: 47, size: 13 },
-  { x: 74, y: 40, size: 16 },
+  { x: 9, y: 22, size: 17 },
+  { x: 23, y: 42, size: 11 },
+  { x: 16, y: 60, size: 14 },
+  { x: 37, y: 26, size: 21 },
+  { x: 45, y: 52, size: 12 },
+  { x: 59, y: 17, size: 15 },
+  { x: 64, y: 43, size: 22 },
+  { x: 76, y: 58, size: 12 },
+  { x: 85, y: 31, size: 18 },
+  { x: 93, y: 50, size: 13 },
+]
+
+/** 星座连线（索引对应 STAR_SLOTS） */
+const CONSTELLATION_EDGES: [number, number][] = [
+  [0, 1],
+  [1, 2],
+  [1, 3],
+  [3, 4],
+  [3, 5],
+  [4, 6],
+  [5, 6],
+  [6, 7],
+  [6, 8],
+  [8, 9],
+  [7, 9],
 ]
 
 const DANMAKU_LANES = 6
+
+/** 每次进入随机挑一种展示样式，并避开上一次用过的那种 */
+function pickRandomMode(): ViewMode {
+  const all = MODES.map((item) => item.key)
+  let last: string | null = null
+  try {
+    last = localStorage.getItem(VIEW_KEY)
+  } catch {
+    // 存储不可用时纯随机
+  }
+  const pool = last ? all.filter((key) => key !== last) : all
+  return pool[Math.floor(Math.random() * pool.length)]
+}
 
 function formatWallTime(iso: string) {
   const date = new Date(iso)
@@ -70,8 +107,92 @@ function resolveAvatarUrl(input: string, mode: 'url' | 'qq'): string {
   return /^https?:\/\//i.test(value) ? value : ''
 }
 
+function WallAvatar({ message }: { message: WallMessage }) {
+  return (
+    <span className="wall-avatar">
+      <span className="wall-avatar-fallback" aria-hidden>
+        {(message.nickname || '无').slice(0, 1)}
+      </span>
+      {message.avatarUrl && (
+        <img
+          src={message.avatarUrl}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={(event) => {
+            event.currentTarget.style.display = 'none'
+          }}
+        />
+      )}
+    </span>
+  )
+}
+
+function MoodTag({ mood }: { mood: WallMood | null }) {
+  const item = MOODS.find((entry) => entry.key === mood)
+  if (!item) return null
+  return (
+    <span className="wall-mood" data-mood={item.key}>
+      <span aria-hidden>{item.symbol}</span>
+      {item.label}
+    </span>
+  )
+}
+
+function FlowerButton({
+  count,
+  flowered,
+  onFlower,
+  compact = false,
+}: {
+  count: number
+  flowered: boolean
+  onFlower: () => void
+  compact?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      className={`wall-flower${flowered ? ' is-active' : ''}${compact ? ' is-compact' : ''}`}
+      onClick={onFlower}
+      disabled={flowered}
+      aria-label={flowered ? '已经献过花了' : '献上一朵花'}
+    >
+      <span className="wall-flower-icon" aria-hidden>❀</span>
+      <span className="wall-flower-count">{count}</span>
+    </button>
+  )
+}
+
+function DeleteActions({
+  pending,
+  onAsk,
+  onConfirm,
+  onCancel,
+}: {
+  pending: boolean
+  onAsk: () => void
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  if (!pending) {
+    return (
+      <button type="button" className="wall-delete" onClick={onAsk}>
+        删除
+      </button>
+    )
+  }
+  return (
+    <span className="wall-delete-confirm">
+      <button type="button" onClick={onConfirm}>确认</button>
+      <button type="button" onClick={onCancel}>取消</button>
+    </span>
+  )
+}
+
 interface WallCardProps {
   message: WallMessage
+  index: number
   own: boolean
   flowered: boolean
   pendingDelete: boolean
@@ -82,6 +203,7 @@ interface WallCardProps {
 
 function WallCard({
   message,
+  index,
   own,
   flowered,
   pendingDelete,
@@ -89,61 +211,39 @@ function WallCard({
   onAskDelete,
   onConfirmDelete,
 }: WallCardProps) {
-  const mood = MOODS.find((item) => item.key === message.mood)
-
   return (
-    <article className="wall-card" data-mood={message.mood ?? undefined}>
+    <article
+      className="wall-card"
+      data-mood={message.mood ?? undefined}
+      style={{ '--i': index } as CSSProperties}
+    >
+      <span className="wall-card-glow" aria-hidden />
+      <span className="wall-card-quote" aria-hidden>“</span>
+
       <header className="wall-card-head">
-        <span className="wall-avatar">
-          <span className="wall-avatar-fallback" aria-hidden>{message.nickname.slice(0, 1)}</span>
-          {message.avatarUrl && (
-            <img
-              src={message.avatarUrl}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={(event) => {
-                event.currentTarget.style.display = 'none'
-              }}
-            />
-          )}
-        </span>
+        <WallAvatar message={message} />
         <span className="wall-card-who">
           <strong>{message.nickname}</strong>
           <time dateTime={message.createdAt}>{formatWallTime(message.createdAt)}</time>
         </span>
-        {mood && (
-          <span className="wall-mood" data-mood={mood.key}>
-            <span aria-hidden>{mood.symbol}</span> {mood.label}
-          </span>
-        )}
+        <MoodTag mood={message.mood} />
       </header>
 
       <p className="wall-card-text">{message.content}</p>
 
       <footer className="wall-card-foot">
-        <button
-          type="button"
-          className={`wall-flower${flowered ? ' is-active' : ''}`}
-          onClick={() => onFlower(message.id)}
-          disabled={flowered}
-          aria-label={flowered ? '已经献过花了' : '献上一朵花'}
-        >
-          <span aria-hidden>❀</span>
-          <span>{message.flowers}</span>
-        </button>
-
+        <FlowerButton
+          count={message.flowers}
+          flowered={flowered}
+          onFlower={() => onFlower(message.id)}
+        />
         {own && (
-          pendingDelete ? (
-            <span className="wall-delete-confirm">
-              <button type="button" onClick={() => onConfirmDelete(message.id)}>确认删除</button>
-              <button type="button" onClick={() => onAskDelete(null)}>取消</button>
-            </span>
-          ) : (
-            <button type="button" className="wall-delete" onClick={() => onAskDelete(message.id)}>
-              删除
-            </button>
-          )
+          <DeleteActions
+            pending={pendingDelete}
+            onAsk={() => onAskDelete(message.id)}
+            onConfirm={() => onConfirmDelete(message.id)}
+            onCancel={() => onAskDelete(null)}
+          />
         )}
       </footer>
     </article>
@@ -151,15 +251,7 @@ function WallCard({
 }
 
 export default function WallSection() {
-  const [mode, setMode] = useState<ViewMode>(() => {
-    try {
-      const stored = localStorage.getItem(VIEW_KEY)
-      if (stored === 'stars') return 'starry'
-      return stored === 'danmaku' || stored === 'starry' ? stored : 'cards'
-    } catch {
-      return 'cards'
-    }
-  })
+  const [mode, setMode] = useState<ViewMode>(() => pickRandomMode())
   const [messages, setMessages] = useState<WallMessage[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -240,12 +332,16 @@ export default function WallSection() {
   const switchMode = (next: ViewMode) => {
     setMode(next)
     setActiveStar(null)
+  }
+
+  // 记下当前样式，供下次进入时避开，保证每次进来看到的不一样
+  useEffect(() => {
     try {
-      localStorage.setItem(VIEW_KEY, next)
+      localStorage.setItem(VIEW_KEY, mode)
     } catch {
       // 存储不可用时忽略
     }
-  }
+  }, [mode])
 
   const switchAvatarMode = (next: 'url' | 'qq') => {
     if (next === avatarMode) return
@@ -279,7 +375,7 @@ export default function WallSection() {
     setError('')
     try {
       const result = await postWallMessage({
-        nickname: nickname.trim(),
+        nickname: nickname.trim() || ANON_NAME,
         avatarUrl: avatar,
         content: text,
         mood,
@@ -385,14 +481,14 @@ export default function WallSection() {
   }, [showMine])
 
   const activeMessage = messages.find((item) => item.id === activeStar)
-  const activeMood = activeMessage ? MOODS.find((item) => item.key === activeMessage.mood) : undefined
+  const modeIndex = Math.max(0, MODES.findIndex((item) => item.key === mode))
 
   // 留言较少时收缩展示区，避免大片空白
   const danmakuHeight = Math.max(
-    200,
-    Math.min(420, 90 + Math.min(messages.length, DANMAKU_LANES) * 54)
+    220,
+    Math.min(460, 104 + Math.min(messages.length, DANMAKU_LANES) * 56)
   )
-  const starryHeight = Math.max(320, Math.min(470, 160 + Math.ceil(messages.length / 3) * 90))
+  const starryHeight = Math.max(360, Math.min(520, 200 + Math.ceil(messages.length / 3) * 86))
 
   return (
     <section ref={sectionRef} className="section wall-section" id="wall">
@@ -406,8 +502,14 @@ export default function WallSection() {
         <p>故事结束了，而你没有。<br />写下一句话，让她也听见。</p>
       </div>
 
-      <div className="wall-compose glass-panel" data-reveal>
-        <div className="wall-compose-row">
+      <div className="wall-compose" data-reveal>
+        <span className="wall-compose-aurora" aria-hidden />
+        <div className="wall-compose-label">
+          <span className="mini-label">LEAVE A NOTE</span>
+          <span className="wall-compose-tip">留言会公开留在墙上，随时可以删除</span>
+        </div>
+
+        <div className="wall-compose-identity">
           <span className="wall-compose-avatar" aria-hidden>
             {avatarPreview ? (
               <img
@@ -427,7 +529,7 @@ export default function WallSection() {
               maxLength={20}
               value={nickname}
               onChange={(event) => setNickname(event.target.value)}
-              placeholder="昵称（留空即「无名旅人」）"
+              placeholder={`昵称（留空即「${ANON_NAME}」）`}
               aria-label="昵称"
             />
             <div className="wall-avatar-field">
@@ -475,20 +577,31 @@ export default function WallSection() {
           ))}
         </div>
 
-        <textarea
-          className="wall-textarea"
-          rows={3}
-          maxLength={800}
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-          placeholder="写下你想留下的话，关于她，关于你，关于还未到来的故事……"
-          aria-label="留言内容"
-        />
+        <div className="wall-compose-body">
+          <span className="wall-compose-mark" aria-hidden>“</span>
+          <textarea
+            className="wall-textarea"
+            rows={3}
+            maxLength={800}
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            placeholder="写下你想留下的话，关于她，关于你，关于还未到来的故事……"
+            aria-label="留言内容"
+          />
+        </div>
 
         <div className="wall-compose-foot">
-          <span className="wall-counter">{content.length} / 800</span>
+          <span className="wall-counter">
+            <span className="wall-counter-track" aria-hidden>
+              <i style={{ width: `${Math.min(100, (content.length / 800) * 100)}%` }} />
+            </span>
+            {content.length} / 800
+          </span>
           <button type="button" className="wall-submit" onClick={submit} disabled={posting}>
-            {posting ? '正在写下…' : '留在墙上'}
+            <span>{posting ? '正在写下…' : '留在故事里'}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+              <path d="M5 12h13M13 6l6 6-6 6" />
+            </svg>
           </button>
         </div>
 
@@ -497,35 +610,47 @@ export default function WallSection() {
       </div>
 
       <div className="wall-controls" data-reveal>
-        <span className="wall-total">已有 <strong>{total}</strong> 段故事留在墙上</span>
+        <span className="wall-total">
+          <span className="wall-total-dot" aria-hidden />
+          已有 <strong>{total}</strong> 段故事留在墙上
+        </span>
+
         <div className="wall-view-toggle" role="group" aria-label="切换展示样式">
-          {([
-            ['cards', '卡片墙'],
-            ['danmaku', '弹幕'],
-            ['starry', '满天星'],
-          ] as [ViewMode, string][]).map(([value, label]) => (
+          <span
+            className="wall-view-thumb"
+            style={{ '--idx': modeIndex } as CSSProperties}
+            aria-hidden
+          />
+          {MODES.map((item) => (
             <button
-              key={value}
+              key={item.key}
               type="button"
-              className={mode === value ? 'is-active' : ''}
-              onClick={() => switchMode(value)}
+              className={mode === item.key ? 'is-active' : ''}
+              onClick={() => switchMode(item.key)}
             >
-              {label}
+              <span className="wall-view-glyph" aria-hidden>{item.glyph}</span>
+              {item.label}
             </button>
           ))}
         </div>
-        <button type="button" className="wall-mine-btn" onClick={openMine}>
-          我的留言
-          {ownIds.length > 0 && <span>{ownIds.length}</span>}
-        </button>
-        <button
-          type="button"
-          className="wall-shuffle"
-          onClick={() => loadBatch()}
-          disabled={shuffling || loading}
-        >
-          {shuffling ? '翻阅中…' : '换一批'}
-        </button>
+
+        <div className="wall-tools">
+          <button type="button" className="wall-mine-btn" onClick={openMine}>
+            我的留言
+            {ownIds.length > 0 && <span className="wall-mine-count">{ownIds.length}</span>}
+          </button>
+          <button
+            type="button"
+            className="wall-shuffle"
+            onClick={() => loadBatch()}
+            disabled={shuffling || loading}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+              <path d="M4 7h4l8 10h4M4 17h4l8-10h4M17 4l3 3-3 3M17 14l3 3-3 3" />
+            </svg>
+            {shuffling ? '翻阅中…' : '换一批'}
+          </button>
+        </div>
       </div>
 
       <div className="wall-stage-wrap" data-reveal>
@@ -537,13 +662,20 @@ export default function WallSection() {
           } as CSSProperties}
         >
           {loading ? (
-            <div className="wall-state">正在翻阅大家的留言…</div>
+            <div className="wall-state">
+              <span className="wall-state-orb" aria-hidden />
+              <p>正在翻阅大家的留言…</p>
+            </div>
           ) : messages.length === 0 ? (
-            <div className="wall-state">还没有人留下故事，第一句就交给你了。</div>
+            <div className="wall-state">
+              <span className="wall-state-orb is-idle" aria-hidden>✦</span>
+              <p>还没有人留下故事，第一句就交给你了。</p>
+            </div>
           ) : mode === 'cards' ? (
-            messages.map((message) => (
+            messages.map((message, index) => (
               <WallCard
                 key={message.id}
+                index={index}
                 message={message}
                 own={ownIds.includes(message.id)}
                 flowered={floweredIds.includes(message.id)}
@@ -555,30 +687,34 @@ export default function WallSection() {
             ))
           ) : mode === 'danmaku' ? (
             messages.map((message, index) => {
-              const duration = 18 + (index % 5) * 2.4
-              const offset = ((index * 0.618 + 0.18) % 1) * duration
+              const lane = index % DANMAKU_LANES
+              const laneMembers = messages.filter((_, i) => i % DANMAKU_LANES === lane).length
+              const laneOrder = messages
+                .slice(0, index)
+                .filter((_, i) => i % DANMAKU_LANES === lane).length
+              // 同一轨道共用速度，按轨道内序号均分相位，避免互相追尾
+              const duration = 22 + lane * 1.6
+              const delay = -((laneOrder / laneMembers) * duration + lane * 1.7)
               return (
                 <div
                   key={message.id}
                   className="wall-danmaku"
+                  data-mood={message.mood ?? undefined}
                   style={{
-                    '--lane': index % DANMAKU_LANES,
+                    '--lane': lane,
                     '--dur': `${duration}s`,
-                    '--delay': `${-offset}s`,
+                    '--delay': `${delay}s`,
                   } as CSSProperties}
                 >
-                  <span className="wall-danmaku-avatar" aria-hidden>{message.nickname.slice(0, 1)}</span>
+                  <WallAvatar message={message} />
                   <strong>{message.nickname}</strong>
                   <span className="wall-danmaku-text">{message.content}</span>
-                  <button
-                    type="button"
-                    className={`wall-danmaku-flower${floweredIds.includes(message.id) ? ' is-active' : ''}`}
-                    onClick={() => flower(message.id)}
-                    disabled={floweredIds.includes(message.id)}
-                    aria-label={floweredIds.includes(message.id) ? '已经献过花了' : '献上一朵花'}
-                  >
-                    <span aria-hidden>❀</span>{message.flowers}
-                  </button>
+                  <FlowerButton
+                    count={message.flowers}
+                    flowered={floweredIds.includes(message.id)}
+                    onFlower={() => flower(message.id)}
+                    compact
+                  />
                   {ownIds.includes(message.id) && (
                     pendingDelete === message.id ? (
                       <button
@@ -604,11 +740,37 @@ export default function WallSection() {
             })
           ) : (
             <div
-              className="wall-starry"
+              className={`wall-starry${activeStar ? ' is-focused' : ''}`}
               onClick={(event) => {
                 if (event.target === event.currentTarget) setActiveStar(null)
               }}
             >
+              <span className="wall-starry-nebula" aria-hidden />
+              <span className="wall-starry-dust" aria-hidden />
+              <span className="wall-starry-hint" aria-hidden>轻点星光 · 读一段故事</span>
+
+              <svg
+                className="wall-constellation"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden
+              >
+                {CONSTELLATION_EDGES.map(([from, to]) => {
+                  const a = STAR_SLOTS[from % STAR_SLOTS.length]
+                  const b = STAR_SLOTS[to % STAR_SLOTS.length]
+                  return (
+                    <line
+                      key={`${from}-${to}`}
+                      x1={a.x}
+                      y1={a.y}
+                      x2={b.x}
+                      y2={b.y}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )
+                })}
+              </svg>
+
               {messages.map((message, index) => {
                 const slot = STAR_SLOTS[index % STAR_SLOTS.length]
                 const isActive = activeStar === message.id
@@ -617,6 +779,7 @@ export default function WallSection() {
                     key={message.id}
                     type="button"
                     className={`wall-star${isActive ? ' is-active' : ''}`}
+                    data-mood={message.mood ?? undefined}
                     style={{
                       '--sx': `${slot.x}%`,
                       '--sy': `${slot.y}%`,
@@ -625,15 +788,20 @@ export default function WallSection() {
                     } as CSSProperties}
                     onClick={() => setActiveStar(isActive ? null : message.id)}
                     aria-label={`查看 ${message.nickname} 的留言`}
+                    aria-pressed={isActive}
                   >
-                    <span className="wall-star-core" aria-hidden>✦</span>
+                    <span className="wall-star-core" aria-hidden />
                     <span className="wall-star-label">{message.nickname}</span>
                   </button>
                 )
               })}
 
               {activeMessage && (
-                <div className="wall-star-card glass-panel">
+                <div
+                  key={activeMessage.id}
+                  className="wall-star-card"
+                  data-mood={activeMessage.mood ?? undefined}
+                >
                   <button
                     type="button"
                     className="wall-star-close"
@@ -642,60 +810,34 @@ export default function WallSection() {
                   >
                     ✕
                   </button>
-                  <header className="wall-card-head">
-                    <span className="wall-avatar">
-                      <span className="wall-avatar-fallback" aria-hidden>{activeMessage.nickname.slice(0, 1)}</span>
-                      {activeMessage.avatarUrl && (
-                        <img
-                          src={activeMessage.avatarUrl}
-                          alt=""
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          onError={(event) => {
-                            event.currentTarget.style.display = 'none'
-                          }}
+                  <div className="wall-star-card-body">
+                    <header className="wall-card-head">
+                      <WallAvatar message={activeMessage} />
+                      <span className="wall-card-who">
+                        <strong>{activeMessage.nickname}</strong>
+                        <time dateTime={activeMessage.createdAt}>
+                          {formatWallTime(activeMessage.createdAt)}
+                        </time>
+                      </span>
+                      <MoodTag mood={activeMessage.mood} />
+                    </header>
+                    <p className="wall-card-text">{activeMessage.content}</p>
+                    <footer className="wall-card-foot">
+                      <FlowerButton
+                        count={activeMessage.flowers}
+                        flowered={floweredIds.includes(activeMessage.id)}
+                        onFlower={() => flower(activeMessage.id)}
+                      />
+                      {ownIds.includes(activeMessage.id) && (
+                        <DeleteActions
+                          pending={pendingDelete === activeMessage.id}
+                          onAsk={() => setPendingDelete(activeMessage.id)}
+                          onConfirm={() => confirmDelete(activeMessage.id)}
+                          onCancel={() => setPendingDelete(null)}
                         />
                       )}
-                    </span>
-                    <span className="wall-card-who">
-                      <strong>{activeMessage.nickname}</strong>
-                      <time dateTime={activeMessage.createdAt}>{formatWallTime(activeMessage.createdAt)}</time>
-                    </span>
-                    {activeMood && (
-                      <span className="wall-mood" data-mood={activeMood.key}>
-                        <span aria-hidden>{activeMood.symbol}</span> {activeMood.label}
-                      </span>
-                    )}
-                  </header>
-                  <p className="wall-card-text">{activeMessage.content}</p>
-                  <footer className="wall-card-foot">
-                    <button
-                      type="button"
-                      className={`wall-flower${floweredIds.includes(activeMessage.id) ? ' is-active' : ''}`}
-                      onClick={() => flower(activeMessage.id)}
-                      disabled={floweredIds.includes(activeMessage.id)}
-                      aria-label={floweredIds.includes(activeMessage.id) ? '已经献过花了' : '献上一朵花'}
-                    >
-                      <span aria-hidden>❀</span>
-                      <span>{activeMessage.flowers}</span>
-                    </button>
-                    {ownIds.includes(activeMessage.id) && (
-                      pendingDelete === activeMessage.id ? (
-                        <span className="wall-delete-confirm">
-                          <button type="button" onClick={() => confirmDelete(activeMessage.id)}>确认删除</button>
-                          <button type="button" onClick={() => setPendingDelete(null)}>取消</button>
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="wall-delete"
-                          onClick={() => setPendingDelete(activeMessage.id)}
-                        >
-                          删除
-                        </button>
-                      )
-                    )}
-                  </footer>
+                    </footer>
+                  </div>
                 </div>
               )}
             </div>
@@ -712,6 +854,7 @@ export default function WallSection() {
             aria-label="我的留言"
             onClick={(event) => event.stopPropagation()}
           >
+            <span className="wall-mine-aurora" aria-hidden />
             <header className="wall-mine-head">
               <div>
                 <span className="mini-label">MY STORIES</span>
@@ -745,18 +888,11 @@ export default function WallSection() {
               <div className="wall-mine-list">
                 {mineEntries.map((entry) => {
                   const message = mineMessages.find((item) => item.id === entry.id)
-                  const entryMood = message
-                    ? MOODS.find((item) => item.key === message.mood)
-                    : undefined
                   return (
                     <article key={entry.id} className="wall-mine-item">
                       <div className="wall-mine-meta">
                         <span className="wall-mine-name">{message?.nickname || '我的留言'}</span>
-                        {entryMood && (
-                          <span className="wall-mood" data-mood={entryMood.key}>
-                            <span aria-hidden>{entryMood.symbol}</span> {entryMood.label}
-                          </span>
-                        )}
+                        {message && <MoodTag mood={message.mood} />}
                         {message && (
                           <time dateTime={message.createdAt}>{formatWallTime(message.createdAt)}</time>
                         )}
@@ -767,7 +903,7 @@ export default function WallSection() {
                       <div className="wall-mine-actions">
                         {minePendingDelete === entry.id ? (
                           <span className="wall-delete-confirm">
-                            <button type="button" onClick={() => removeMine(entry)}>确认删除</button>
+                            <button type="button" onClick={() => removeMine(entry)}>确认</button>
                             <button type="button" onClick={() => setMinePendingDelete(null)}>取消</button>
                           </span>
                         ) : (
