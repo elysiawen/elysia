@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /rolemap/
 
 User-agent: Googlebot
 Allow: /

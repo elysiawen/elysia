@@ -1,13 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://elysia.cc/</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://elysia.cc/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://elysia.cc/" />
+    <image:image>
+      <image:loc>https://elysia.cc/og-cover.jpg</image:loc>
+      <image:title>爱莉希雅 Elysia — 逐火十三英桀「真我」之铭</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://elysia.cc/rolemap/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://elysia.cc/rolemap/assets/images/relationship-elysia-02.png</image:loc>
+      <image:title>爱莉希雅「英桀关系网」</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://elysia.cc/rolemap/assets/images/character-elysia-02.png</image:loc>
+      <image:title>爱莉希雅 角色立绘</image:title>
+    </image:image>
   </url>
 </urlset>

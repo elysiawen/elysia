@@ -32,6 +32,13 @@ function seoStaticContent(): Plugin {
       // noscript 块确保 JS 不可用时爬虫也能抓取完整内容
       const staticBlock = `
     <noscript>
+      <style>
+        .seo-static{max-width:760px;margin:0 auto;padding:48px 24px;line-height:1.9;
+          font-family:'PingFang SC','Microsoft YaHei',sans-serif;color:#e8dfd4;background:#0a0612}
+        .seo-static h1{font-size:28px;color:#f0dfbe;margin:0 0 12px}
+        .seo-static h2{font-size:20px;color:#d4a853;margin:32px 0 8px}
+        .seo-static p{margin:0 0 10px;font-size:15px}
+      </style>
       <div class="seo-static">
         <h1>爱莉希雅 — Elysia</h1>
         <p>逐火十三英桀第二位，「真我」之铭。如飞花般绚丽的少女，始源之律者，人之律者。</p>
@@ -48,6 +55,8 @@ function seoStaticContent(): Plugin {
         <p>伊甸：「爱莉总是给人一种热情活泼的感觉，甚至有些调皮，但这恰恰是她真诚的表达。」</p>
         <p>樱：「听说爱莉希雅接手的任务，基本没有失败过，或许这就是『第二位』的实力吧。」</p>
         <p>华：「在入队之初，我受过爱莉希雅许多关照。她似乎和每个人都很亲近，也总能以旁人意想不到的方式解决问题。」</p>
+        <h2>逐火十三英桀</h2>
+        <p>凯文（第一位·救世）、爱莉希雅（第二位·真我）、阿波尼亚（第三位·戒律）、伊甸（第四位·黄金）、维尔薇（第五位·螺旋）、千劫（第六位·鏖灭）、苏（第七位·天慧）、樱（第八位·刹那）、科斯魔（第九位·旭光）、梅比乌斯（第十位·无限）、格蕾修（第十一位·繁星）、华（第十二位·浮生）、帕朵菲莉丝（第十三位·空梦）。</p>
       </div>
     </noscript>`
       return html.replace('<div id="root"></div>', `<div id="root"></div>${staticBlock}`)

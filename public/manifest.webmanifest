@@ -1,0 +1,19 @@
+{
+  "name": "Elysia - 爱莉希雅",
+  "short_name": "爱莉希雅",
+  "description": "逐火十三英桀第二位「真我」之铭 — 角色档案、剧情、语录与英桀关系网。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a0612",
+  "theme_color": "#0a0612",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -602,6 +602,13 @@
   break-inside: avoid;
 }
 
+/* 空状态 / 加载态是单个 flex 块，在多列布局下会被拆散到不同列，
+   需跨列并禁止分割，否则文案会跑到最右列 */
+.wall-stage.is-cards .wall-state {
+  column-span: all;
+  break-inside: avoid;
+}
+
 .wall-state {
   display: flex;
   flex-direction: column;
