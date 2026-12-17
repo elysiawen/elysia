@@ -147,8 +147,13 @@ export default function App() {
     measure()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', measure)
+    // 图片/留言等懒加载会改变页面总高度，用 ResizeObserver 同步更新进度上限
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    observer?.observe(document.documentElement)
     return () => {
       if (raf) cancelAnimationFrame(raf)
+      observer?.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', measure)
     }

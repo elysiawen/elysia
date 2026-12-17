@@ -164,29 +164,11 @@ function FlowerButton({
   )
 }
 
-function DeleteActions({
-  pending,
-  onAsk,
-  onConfirm,
-  onCancel,
-}: {
-  pending: boolean
-  onAsk: () => void
-  onConfirm: () => void
-  onCancel: () => void
-}) {
-  if (!pending) {
-    return (
-      <button type="button" className="wall-delete" onClick={onAsk}>
-        删除
-      </button>
-    )
-  }
+function DeleteButton({ onAsk }: { onAsk: () => void }) {
   return (
-    <span className="wall-delete-confirm">
-      <button type="button" onClick={onConfirm}>确认</button>
-      <button type="button" onClick={onCancel}>取消</button>
-    </span>
+    <button type="button" className="wall-delete" onClick={onAsk}>
+      删除
+    </button>
   )
 }
 
@@ -195,10 +177,8 @@ interface WallCardProps {
   index: number
   own: boolean
   flowered: boolean
-  pendingDelete: boolean
   onFlower: (id: string) => void
-  onAskDelete: (id: string | null) => void
-  onConfirmDelete: (id: string) => void
+  onAskDelete: () => void
 }
 
 function WallCard({
@@ -206,10 +186,8 @@ function WallCard({
   index,
   own,
   flowered,
-  pendingDelete,
   onFlower,
   onAskDelete,
-  onConfirmDelete,
 }: WallCardProps) {
   return (
     <article
@@ -237,18 +215,15 @@ function WallCard({
           flowered={flowered}
           onFlower={() => onFlower(message.id)}
         />
-        {own && (
-          <DeleteActions
-            pending={pendingDelete}
-            onAsk={() => onAskDelete(message.id)}
-            onConfirm={() => onConfirmDelete(message.id)}
-            onCancel={() => onAskDelete(null)}
-          />
-        )}
+        {own && <DeleteButton onAsk={onAskDelete} />}
       </footer>
     </article>
   )
 }
+
+type DeleteTarget =
+  | { kind: 'wall'; id: string; nickname: string }
+  | { kind: 'mine'; entry: OwnWallEntry; exists: boolean }
 
 export default function WallSection() {
   const [mode, setMode] = useState<ViewMode>(() => pickRandomMode())
@@ -260,14 +235,13 @@ export default function WallSection() {
   const [notice, setNotice] = useState('')
   const [ownIds, setOwnIds] = useState<string[]>(() => getOwnWallIds())
   const [floweredIds, setFloweredIds] = useState<string[]>(() => getFloweredIds())
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null)
   const [activeStar, setActiveStar] = useState<string | null>(null)
   const [showMine, setShowMine] = useState(false)
   const [mineEntries, setMineEntries] = useState<OwnWallEntry[]>([])
   const [mineMessages, setMineMessages] = useState<WallMessage[]>([])
   const [mineLoading, setMineLoading] = useState(false)
   const [mineError, setMineError] = useState('')
-  const [minePendingDelete, setMinePendingDelete] = useState<string | null>(null)
   const [nickname, setNickname] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
   const [avatarPreview, setAvatarPreview] = useState('')
@@ -375,7 +349,7 @@ export default function WallSection() {
     setError('')
     try {
       const result = await postWallMessage({
-        nickname: nickname.trim() || ANON_NAME,
+        nickname: nickname.trim(),
         avatarUrl: avatar,
         content: text,
         mood,
@@ -415,8 +389,12 @@ export default function WallSection() {
     }
   }
 
+  const askDeleteWall = (message: WallMessage) => {
+    setDeleteTarget({ kind: 'wall', id: message.id, nickname: message.nickname })
+  }
+
   const confirmDelete = async (id: string) => {
-    setPendingDelete(null)
+    setDeleteTarget(null)
     const token = getOwnWallToken(id)
     if (!token) {
       setError('找不到这条留言的删除凭据')
@@ -440,7 +418,6 @@ export default function WallSection() {
     setMineEntries(records)
     setMineMessages([])
     setMineError('')
-    setMinePendingDelete(null)
     setShowMine(true)
     if (records.length === 0) return
 
@@ -456,7 +433,6 @@ export default function WallSection() {
   }
 
   const removeMine = async (entry: OwnWallEntry) => {
-    setMinePendingDelete(null)
     try {
       const removed = await deleteOwnWallMessage(entry.id, entry.deleteToken)
       removeOwnWallRecord(entry.id)
@@ -470,6 +446,23 @@ export default function WallSection() {
       setError(err instanceof Error ? err.message : '删除失败')
     }
   }
+
+  const confirmDeleteTarget = () => {
+    const target = deleteTarget
+    if (!target) return
+    setDeleteTarget(null)
+    if (target.kind === 'wall') confirmDelete(target.id)
+    else removeMine(target.entry)
+  }
+
+  useEffect(() => {
+    if (!deleteTarget) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDeleteTarget(null)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [deleteTarget])
 
   useEffect(() => {
     if (!showMine) return
@@ -679,10 +672,8 @@ export default function WallSection() {
                 message={message}
                 own={ownIds.includes(message.id)}
                 flowered={floweredIds.includes(message.id)}
-                pendingDelete={pendingDelete === message.id}
                 onFlower={flower}
-                onAskDelete={setPendingDelete}
-                onConfirmDelete={confirmDelete}
+                onAskDelete={() => askDeleteWall(message)}
               />
             ))
           ) : mode === 'danmaku' ? (
@@ -716,24 +707,14 @@ export default function WallSection() {
                     compact
                   />
                   {ownIds.includes(message.id) && (
-                    pendingDelete === message.id ? (
-                      <button
-                        type="button"
-                        className="wall-danmaku-delete is-confirm"
-                        onClick={() => confirmDelete(message.id)}
-                      >
-                        确认删除
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="wall-danmaku-delete"
-                        onClick={() => setPendingDelete(message.id)}
-                        aria-label="删除我的留言"
-                      >
-                        ✕
-                      </button>
-                    )
+                    <button
+                      type="button"
+                      className="wall-danmaku-delete"
+                      onClick={() => askDeleteWall(message)}
+                      aria-label="删除我的留言"
+                    >
+                      ✕
+                    </button>
                   )}
                 </div>
               )
@@ -829,12 +810,7 @@ export default function WallSection() {
                         onFlower={() => flower(activeMessage.id)}
                       />
                       {ownIds.includes(activeMessage.id) && (
-                        <DeleteActions
-                          pending={pendingDelete === activeMessage.id}
-                          onAsk={() => setPendingDelete(activeMessage.id)}
-                          onConfirm={() => confirmDelete(activeMessage.id)}
-                          onCancel={() => setPendingDelete(null)}
-                        />
+                        <DeleteButton onAsk={() => askDeleteWall(activeMessage)} />
                       )}
                     </footer>
                   </div>
@@ -901,26 +877,60 @@ export default function WallSection() {
                         {message ? message.content : '这条留言已不存在或已被删除。'}
                       </p>
                       <div className="wall-mine-actions">
-                        {minePendingDelete === entry.id ? (
-                          <span className="wall-delete-confirm">
-                            <button type="button" onClick={() => removeMine(entry)}>确认</button>
-                            <button type="button" onClick={() => setMinePendingDelete(null)}>取消</button>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="wall-delete"
-                            onClick={() => setMinePendingDelete(entry.id)}
-                          >
-                            {message ? '删除' : '移除记录'}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          className="wall-delete"
+                          onClick={() =>
+                            setDeleteTarget({ kind: 'mine', entry, exists: Boolean(message) })
+                          }
+                        >
+                          {message ? '删除' : '移除记录'}
+                        </button>
                       </div>
                     </article>
                   )
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+      {deleteTarget && (
+        <div className="wall-mine-overlay" onClick={() => setDeleteTarget(null)}>
+          <div
+            className="wall-confirm"
+            role="dialog"
+            aria-modal="true"
+            aria-label="确认删除"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <span className="wall-confirm-mark" aria-hidden>✦</span>
+            <h3>
+              {deleteTarget.kind === 'mine' && !deleteTarget.exists ? '移除记录' : '删除留言'}
+            </h3>
+            <p>
+              {deleteTarget.kind === 'mine' && !deleteTarget.exists
+                ? '这条留言已经不存在了，确认从本机记录中移除吗？'
+                : deleteTarget.kind === 'wall'
+                  ? `删除后无法恢复，确定要删除「${deleteTarget.nickname}」的这条留言吗？`
+                  : '删除后无法恢复，确定要删除这条留言吗？'}
+            </p>
+            <div className="wall-confirm-actions">
+              <button
+                type="button"
+                className="wall-confirm-cancel"
+                onClick={() => setDeleteTarget(null)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="wall-confirm-ok"
+                onClick={confirmDeleteTarget}
+              >
+                确认删除
+              </button>
+            </div>
           </div>
         </div>
       )}

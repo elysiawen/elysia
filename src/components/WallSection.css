@@ -1227,6 +1227,75 @@
   animation: wallMineFade .25s ease;
 }
 
+.wall-confirm {
+  width: min(380px, 100%);
+  padding: 26px 24px 20px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background:
+    linear-gradient(155deg, rgba(34, 20, 49, .97), rgba(13, 8, 23, .97)) padding-box,
+    linear-gradient(140deg, rgba(255, 158, 210, .32), rgba(181, 154, 255, .18)) border-box;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  text-align: center;
+  animation: wallMineIn .3s cubic-bezier(.22, 1, .36, 1);
+}
+
+.wall-confirm-mark {
+  color: #ffabd5;
+  font-size: 18px;
+  text-shadow: 0 0 18px rgba(255, 155, 205, .55);
+}
+
+.wall-confirm h3 {
+  margin: 10px 0 8px;
+  color: #ffe6f5;
+  font-family: var(--font-cn);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: .08em;
+}
+
+.wall-confirm p {
+  color: rgba(243, 214, 233, .58);
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.wall-confirm-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.wall-confirm-actions button {
+  flex: 1;
+  padding: 10px 0;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: .08em;
+  transition: background .25s ease, border-color .25s ease, color .25s ease;
+}
+
+.wall-confirm-cancel {
+  border: 1px solid rgba(255, 220, 244, .14);
+  color: rgba(243, 214, 233, .62);
+  background: rgba(255, 255, 255, .03);
+}
+
+.wall-confirm-cancel:hover {
+  background: rgba(255, 255, 255, .07);
+}
+
+.wall-confirm-ok {
+  border: 1px solid rgba(255, 150, 200, .38);
+  color: #ffe6f5;
+  background: rgba(255, 120, 180, .2);
+}
+
+.wall-confirm-ok:hover {
+  background: rgba(255, 120, 180, .3);
+}
+
 .wall-mine-panel {
   position: relative;
   display: flex;
